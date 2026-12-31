@@ -248,6 +248,8 @@ function clearTheme() {
   overlays.theme.clearLayers();
   $("key").replaceChildren();
   $("key").hidden = true;
+  $("saveMap").hidden = true;
+  $("saveMap").onclick = null;
   $("unmatched").hidden = true;
   issues = [];
   status("themeStatus", "");
@@ -288,12 +290,16 @@ $("scale").onchange = () => {
   $("orderBox").hidden = $("scale").value !== "ordinal";
 };
 $("dataColumn").onchange = inferScale;
+function sortCode(field) {
+  return (a, b) => a.properties[field].localeCompare(b.properties[field]);
+}
 load(0)
   .then((features) => {
-    for (const { properties: p } of [...features].sort((a, b) =>
-      a.properties.nmkec.localeCompare(b.properties.nmkec),
-    ))
-      $("kecFilter").add(new Option(title(p.nmkec), p.idkec));
+    for (const { properties: p } of [...features].sort(sortCode("idkec"))) {
+      const option = new Option(label(p, 0), p.idkec);
+      option.dataset.name = title(p.nmkec);
+      $("kecFilter").add(option);
+    }
   })
   .catch(() =>
     status(
@@ -302,19 +308,29 @@ load(0)
       true,
     ),
   );
+$("loadLevel").onchange = () => {
+  const level = +$("loadLevel").value;
+  $("kecScope").hidden = level === 0;
+  $("desaScope").hidden = level !== 2;
+  if (level === 0) $("kecFilter").value = "";
+  $("kecFilter").onchange();
+};
 $("kecFilter").onchange = async () => {
   const kec = $("kecFilter").value,
     d = $("desaFilter");
-  d.replaceChildren(new Option("Semua desa", ""));
+  d.replaceChildren(new Option("Semua desa / kelurahan", ""));
   d.disabled = true;
-  if (!kec) return;
+  if (!kec || $("loadLevel").value !== "2") return;
   try {
     const list = await load(1);
-    if ($("kecFilter").value !== kec) return;
+    if ($("kecFilter").value !== kec || $("loadLevel").value !== "2") return;
     for (const { properties: p } of list
       .filter((f) => f.properties.idkec === kec)
-      .sort((a, b) => a.properties.nmdesa.localeCompare(b.properties.nmdesa)))
-      d.add(new Option(title(p.nmdesa), p.iddesa));
+      .sort(sortCode("iddesa"))) {
+      const option = new Option(p.kddesa + " · " + title(p.nmdesa), p.iddesa);
+      option.dataset.name = title(p.nmdesa);
+      d.add(option);
+    }
     d.disabled = false;
   } catch (e) {
     status("themeStatus", e.message, true);
@@ -357,6 +373,47 @@ const measures = [...$("metric").options].map((o) => ({
   title: o.text.split(" · ")[0],
   description: o.dataset.desc,
 }));
+// Sum each indicator separately so that an absent value never becomes a zero.
+async function loadMapFeatures(level) {
+  if (level === 2) return load(2);
+  const [areas, sub] = await Promise.all([load(level), load(2)]);
+  const field = codeFields[level];
+  const byCode = new Map();
+  for (const { properties: p } of sub) {
+    const code = p[field];
+    if (!byCode.has(code))
+      byCode.set(code, { total: 0, present: {}, values: {} });
+    const group = byCode.get(code);
+    group.total++;
+    for (const { key } of measures) {
+      if (!clean(p[key])) continue;
+      group.values[key] = (group.values[key] ?? 0) + Number(p[key]);
+      group.present[key] = (group.present[key] ?? 0) + 1;
+    }
+  }
+  return areas.map((f) => {
+    const group = byCode.get(f.properties[field]);
+    const properties = {
+      ...f.properties,
+      totalSub: group?.total ?? 0,
+      present: group?.present ?? {},
+    };
+    for (const { key } of measures)
+      properties[key] = group?.values[key] ?? null;
+    return { ...f, properties };
+  });
+}
+function coverageText(present, total) {
+  return fmt(present) + " dari " + fmt(total) + " Sub-SLS berdata";
+}
+function themeScope(level, custom) {
+  const parts = [];
+  if (!custom && level === 2 && $("desaFilter").value)
+    parts.push($("desaFilter").selectedOptions[0].dataset.name);
+  if (!custom && level > 0 && $("kecFilter").value)
+    parts.push("Kecamatan " + $("kecFilter").selectedOptions[0].dataset.name);
+  return [...parts, "Kabupaten Blora"].join(", ");
+}
 function metricHelp() {
   $("metricDesc").textContent = $("metric").selectedOptions[0].dataset.desc;
 }
@@ -379,6 +436,14 @@ function loadDetails(properties, active) {
     dl.append(row);
   }
   content.append(dl);
+  if (properties.present) {
+    const caption = document.createElement("p");
+    caption.className = "micro";
+    const present = properties.present[active] ?? 0;
+    caption.textContent = coverageText(present, properties.totalSub);
+    if (present < properties.totalSub) caption.classList.add("incomplete");
+    content.append(caption);
+  }
   return content;
 }
 function classify(values, scale) {
@@ -459,7 +524,7 @@ action("unmatched", "themeStatus", () =>
 action("drawTheme", "themeStatus", async () => {
   clearTheme();
   const current = themeVersion;
-  const level = customTheme ? +$("level").value : 2,
+  const level = customTheme ? +$("level").value : +$("loadLevel").value,
     field = codeFields[level],
     scale = customTheme ? $("scale").value : "ratio";
   const metric = measures[$("metric").selectedIndex];
@@ -468,7 +533,7 @@ action("drawTheme", "themeStatus", async () => {
   if (customTheme) requireValue(file, "Pilih berkas terlebih dahulu.");
   const mode = customTheme;
   status("themeStatus", "Menyiapkan peta…");
-  const features = await levelData(level);
+  const features = await (mode ? levelData(level) : loadMapFeatures(level));
   if (
     current !== themeVersion ||
     mode !== customTheme ||
@@ -477,7 +542,10 @@ action("drawTheme", "themeStatus", async () => {
     return;
   const values = new Map(),
     scope = new Map();
-  const area = customTheme ? "" : $("desaFilter").value || $("kecFilter").value;
+  const area =
+    mode || level === 0
+      ? ""
+      : (level === 2 && $("desaFilter").value) || $("kecFilter").value;
   for (const f of features) {
     const id = f.properties[field];
     if (area && !id.startsWith(area)) continue;
@@ -522,12 +590,20 @@ action("drawTheme", "themeStatus", async () => {
   const layer = L.featureGroup(),
     renderer = themeCanvas,
     matchedBounds = L.latLngBounds([]);
-  let n = 0;
+  let n = 0,
+    totalSub = 0,
+    present = 0;
+  const regions = [];
   for (const [code, shapes] of scope) {
     const value = values.get(code);
     const item = value ? classes.find((c) => c.matches(value)) : classes.at(-1);
     item.count++;
     const p = shapes[0].properties;
+    if (!mode && level < 2) {
+      totalSub += p.totalSub;
+      present += p.present[metric.key] ?? 0;
+    }
+    regions.push({ shapes, color: item.color });
     const geoLayer = L.geoJSON(shapes, {
       renderer,
       style: {
@@ -561,6 +637,29 @@ action("drawTheme", "themeStatus", async () => {
   if (!classes.at(-1).count) classes.pop();
   overlays.theme.clearLayers().addLayer(layer);
   legendFor(name, classes, scale);
+  const unit = ["Kecamatan", "Desa/Kelurahan", "Sub-SLS", "SLS"][level];
+  const coverage = totalSub ? coverageText(present, totalSub) : "";
+  const regionName = themeScope(level, mode);
+  const total = mode ? "" : fmt(valid.reduce((sum, v) => sum + Number(v), 0));
+  const model = {
+    name,
+    unit,
+    level,
+    regionName,
+    classes,
+    regions,
+    scale,
+    coverage,
+    total,
+    custom: mode,
+    indicator: mode
+      ? name
+      : metric.key === "muatan"
+        ? "Muatan total"
+        : metric.description.replace(/\.$/, ""),
+    covered: valid.length,
+  };
+  bindThemeDownload(model);
   if (valid.length < scope.size && mode) {
     const zoom = document.createElement("button");
     zoom.dataset.fit = "true";
@@ -573,16 +672,12 @@ action("drawTheme", "themeStatus", async () => {
   }
   status(
     "themeStatus",
-    (mode
-      ? ""
-      : name +
-        " · " +
-        fmt(valid.reduce((sum, v) => sum + Number(v), 0)) +
-        "\n") +
+    (mode ? "" : name + " · " + total + "\n") +
       fmt(valid.length) +
       " dari " +
       fmt(scope.size) +
       " wilayah memiliki data." +
+      (coverage ? "\n" + coverage + "." : "") +
       (issues.length > 1
         ? " " + fmt(issues.length - 1) + " baris perlu diperiksa."
         : ""),

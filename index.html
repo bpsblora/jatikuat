@@ -18,10 +18,11 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css?v=rekon1" />
+    <link rel="stylesheet" href="css/tools.css?v=wilayah1" />
     <script defer src="vendor/measure.js"></script>
     <script defer src="js/atlas.js?v=rekon1"></script>
-    <script defer src="js/tools.js?v=rekon1"></script>
+    <script defer src="js/theme-export.js?v=wilayah1"></script>
+    <script defer src="js/tools.js?v=wilayah1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -68,11 +69,17 @@
               untuk membaca nilainya.
             </p>
             <div class="switch">
-              <button id="builtin" aria-pressed="true">Data Sub-SLS</button
+              <button id="builtin" aria-pressed="true">Data muatan</button
               ><button id="custom" aria-pressed="false">File sendiri</button>
             </div>
             <div id="builtinForm">
-              <label for="metric">Indikator muatan Sub-SLS</label>
+              <label for="loadLevel">Tingkat wilayah</label>
+              <select id="loadLevel">
+                <option value="0">Kecamatan</option>
+                <option value="1">Desa / kelurahan</option>
+                <option value="2" selected>Sub-SLS</option>
+              </select>
+              <label for="metric">Indikator muatan</label>
               <select id="metric" aria-describedby="metricDesc">
                 <option
                   value="muatan"
@@ -103,17 +110,21 @@
                 </option>
               </select>
               <p class="micro" id="metricDesc"></p>
-              <label for="kecFilter">Kecamatan</label
-              ><select id="kecFilter">
-                <option value="">Seluruh Kabupaten Blora</option>
-              </select>
-              <label for="desaFilter">Desa / kelurahan</label
-              ><select id="desaFilter" disabled>
-                <option value="">Semua desa</option>
-              </select>
+              <div id="kecScope">
+                <label for="kecFilter">Kecamatan</label
+                ><select id="kecFilter">
+                  <option value="">Seluruh Kabupaten Blora</option>
+                </select>
+              </div>
+              <div id="desaScope">
+                <label for="desaFilter">Desa / kelurahan</label
+                ><select id="desaFilter" disabled>
+                  <option value="">Semua desa / kelurahan</option>
+                </select>
+              </div>
               <p class="micro">
-                Hasil rekonsiliasi Blora · Semester 1 2025. Wilayah tanpa data
-                berwarna abu-abu.
+                Rekonsiliasi Blora · Semester 1 2025. Nilai dijumlahkan dari
+                Sub-SLS yang memiliki data.
               </p>
             </div>
             <div id="customForm" hidden>
@@ -157,6 +168,9 @@
             </div>
             <button class="primary wide" id="drawTheme">
               Tampilkan peta tematik
+            </button>
+            <button class="exportMap" id="saveMap" hidden>
+              Unduh peta PNG
             </button>
             <div role="status" id="themeStatus"></div>
             <button class="textLink" id="unmatched" hidden>
@@ -451,9 +465,11 @@
       </p>
       <b>Peralatan</b>
       <p>
-        Tematik mewarnai wilayah dari data bawaan atau file Anda. Koordinat
-        memeriksa banyak titik sekaligus. Ukur menghitung jarak dan luas. Ketua
-        RT memerlukan akses petugas.
+        Tematik menjumlahkan muatan Sub-SLS per desa atau kecamatan dan bisa
+        memakai file Anda. Setelah peta tampil, pilih Unduh peta PNG untuk
+        menyimpan seluruh cakupan beserta judul dan legenda. Koordinat memeriksa
+        banyak titik sekaligus. Ukur menghitung jarak dan luas. Ketua RT
+        memerlukan akses petugas.
       </p>
       <b>Statistik penggunaan</b>
       <p>

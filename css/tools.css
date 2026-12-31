@@ -208,6 +208,32 @@ input::file-selector-button {
   color: var(--muted);
   font-size: 12px;
 }
+.exportMap {
+  width: 100%;
+  background: #e2f4ef;
+  color: var(--green);
+  font-size: 13px;
+}
+.exportMap::before {
+  content: "↓";
+  font-size: 17px;
+}
+#key .exportMap {
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+#extras #drawTheme {
+  margin-bottom: 8px;
+}
+#builtinForm label {
+  margin-top: 9px;
+}
+.leaflet-popup-content .incomplete {
+  color: #954308;
+  font-weight: 700;
+}
 .brand {
   object-fit: contain;
 }
