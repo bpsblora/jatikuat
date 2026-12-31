@@ -47,7 +47,8 @@ Leaflet 1.9.4, Plus Jakarta Sans dan modul Turf point-on-feature serta boolean-p
 ## Beranda dan peralatan spasial
 
 - **Beranda** mempertahankan pilih wilayah, pencarian koordinat tunggal, GPS dan rute. Pada HP gunakan bilah bawah untuk membuka panel. Hasil pencarian tetap ada saat kembali dari menu lain.
-- **Tematik → Data Sub-SLS** menggunakan FINAL_SLS_202513316.js (6.223 kode unik), sama seperti Beranda. Gunakan pilihan kecamatan dan desa untuk membatasi cakupan. Atribut muatan, kk, bstt, bstt_k dan bsbtt ditampilkan sesuai berkas. Kode 2025_1 adalah periode sumber. Atribut usaha dan nama ketua tidak dipetakan otomatis.
+- **Tematik → Data Sub-SLS** memakai hasil rekonsiliasi 2025_1 yang sama dengan Beranda, identifikasi koordinat dan validasi pengajuan RT. Ada 6.231 Sub-SLS di 295 desa/kelurahan dan 16 kecamatan. Pilih indikator dan cakupan, lalu ketuk wilayah untuk membandingkan lima indikator. Warna bergradasi dari kuning ke merah tua. Kelas kuantil dan jumlah dihitung ulang untuk wilayah terpilih.
+- **Muatan total** memakai angka sumber `muatan`. Kolom `bstt`, `bsbtt`, `bstt_k` dan `kk` masing-masing menyimpan BSTT, BSBTT, BSTTK dan jumlah KK. Nilai nol ikut dalam penghitungan. Sub-SLS 3316120012000800 di Gempolrejo tidak memiliki kelima nilai, sehingga ditandai abu-abu dan tidak masuk hitungan indikator.
 - **Tematik → File sendiri** menyediakan templat kode BPS per tingkat. Kode kecamatan, desa, SLS dan Sub-SLS berturut-turut memiliki 7, 10, 14 dan 16 digit. Satu kode SLS dapat mewakili beberapa poligon Sub-SLS. Simpan kode sebagai teks sejak awal agar digit terakhir tidak dibulatkan Excel. Satu baris per kode. Kode duplikat tidak dipakai. Unduh baris bermasalah untuk memeriksa nilai kosong atau kode tidak sesuai.
 - **Nominal** memberikan warna berbeda untuk tiap kategori (maksimal 12). **Ordinal** mengurutkan hingga 9 kategori dari rendah ke tinggi menggunakan daftar dipisah titik koma. **Rasio** memakai hingga lima kelas kuantil dengan batas sama digabung. Pilihan awal berupa tebakan, periksa kembali untuk variabel berkode angka seperti Podes. Nilai kosong berwarna abu-abu. Gunakan koma atau titik desimal tanpa pemisah ribuan.
 - Berkas Excel .xlsx dibaca dari lembar pertama. CSV UTF-8 dapat memakai koma, titik koma atau tab. Batas masukan 15 MB, 50.000 baris, 150 kolom dan satu juta sel. Atribut GeoJSON FeatureCollection (maksimal 35 MB) dicocokkan dengan kode wilayah Jatikuat, tanpa mengganti geometri. Batasi berkas hanya pada indikator yang boleh dipakai. Proses impor dan ekspor berjalan di peramban. Tidak ada unggahan file ke layanan statistik.
@@ -55,6 +56,10 @@ Leaflet 1.9.4, Plus Jakarta Sans dan modul Turf point-on-feature serta boolean-p
 - **Ukur** mendukung garis dan bidang. Gunakan minimal dua titik untuk jarak atau tiga untuk luas. Selesai menutup bidang otomatis. Urungkan menghapus satu titik, Hapus titik mengulang alat yang aktif. Hasil tidak menggantikan pengukuran kadastral.
 
 Di **Tampilan peta**, atur ketebalan batas dan opasitas isi. Beranda dan Tematik menyimpan pengaturan terpisah di browser. Tekan **Pulihkan bawaan** untuk kembali ke nilai awal pada halaman aktif. Garis menyesuaikan tingkat zoom agar wilayah kecil tetap terbaca.
+
+## Memperbarui peta Sub-SLS
+
+Jalankan `node scripts/import-sls.mjs` dengan sumber lokal `js/peta/3316 EDIT REKON final (2).geojson`, atau berikan path GeoJSON sebagai argumen pertama. Skrip memvalidasi kode, koordinat dan indikator, lalu membuat `js/peta/FINAL_SLS_202513316.js` dengan geometri asli dan hanya atribut yang dipakai peta. Ekspor mentah mengandung informasi internal seperti path lokal. Simpan di luar publikasi. Untuk pembaruan berikutnya, sesuaikan periode, angka cakupan, dan versi cache di js/atlas.js dan index.html.
 
 ## Lokasi ketua RT
 

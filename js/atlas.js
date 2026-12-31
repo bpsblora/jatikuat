@@ -151,7 +151,10 @@ function load(i) {
     // Share both attempts across tools loading the same boundary file.
     function attempt(retry) {
       const script = document.createElement("script");
-      script.src = retry ? src + "?retry=1" : src;
+      const url = new URL(src, document.baseURI);
+      if (key === "sls") url.searchParams.set("v", "rekon1");
+      if (retry) url.searchParams.set("retry", "1");
+      script.src = url.href;
       function failed() {
         script.remove();
         if (!retry && navigator.onLine) {

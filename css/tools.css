@@ -208,6 +208,31 @@ input::file-selector-button {
   color: var(--muted);
   font-size: 12px;
 }
+.brand {
+  object-fit: contain;
+}
+.loads {
+  margin: 10px 0 0;
+  font-size: 13px;
+  min-width: 182px;
+}
+.loads div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.loads dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.loads .current {
+  color: #752107;
+  background: #fff0c5;
+  font-weight: 700;
+}
 #mapAction {
   left: 50%;
   transform: translateX(-50%);

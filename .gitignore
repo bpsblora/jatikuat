@@ -8,3 +8,5 @@ node_modules/
 Jatikuat-statistik/
 harian.csv
 laporan.html
+# The field export includes local paths and attributes outside the public map.
+/js/peta/3316 EDIT REKON final (2).geojson

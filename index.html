@@ -8,6 +8,9 @@
     />
     <meta name="theme-color" content="#006f61" />
     <title>Jatikuat · Peta Wilayah Kabupaten Blora</title>
+    <link rel="icon" href="favicon.ico?v=jati" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="images/jati.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="images/jati-180.png" />
     <link rel="stylesheet" href="vendor/leaflet.css" />
     <link rel="stylesheet" href="css/leaflet-routing-machine.css" />
     <link rel="stylesheet" href="css/atlas.css" />
@@ -15,25 +18,21 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css" />
+    <link rel="stylesheet" href="css/tools.css?v=rekon1" />
     <script defer src="vendor/measure.js"></script>
-    <script defer src="js/atlas.js?v=phase1.1"></script>
-    <script defer src="js/tools.js?v=stats2"></script>
+    <script defer src="js/atlas.js?v=rekon1"></script>
+    <script defer src="js/tools.js?v=rekon1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
     <header>
-      <svg class="brand" viewBox="0 0 42 44" aria-hidden="true">
-        <path
-          fill="#00796a"
-          d="M21 43C16 37 3 27 3 18a18 18 0 1 1 36 0c0 9-13 19-18 25Z"
-        />
-        <path
-          fill="#fff"
-          d="m8 16 13-7 13 7-13 7zm1 5 12 6 12-6v4l-12 6-12-6z"
-        />
-        <path fill="#ffb44b" d="m21 9 13 7-7 4-13-7z" />
-      </svg>
+      <img
+        class="brand"
+        src="images/jati-192.png"
+        alt=""
+        width="42"
+        height="42"
+      />
       <div>
         <strong>Jatikuat</strong><small>Kerja Teliti Cakupan Akurat</small>
       </div>
@@ -73,14 +72,37 @@
               ><button id="custom" aria-pressed="false">File sendiri</button>
             </div>
             <div id="builtinForm">
-              <label for="metric">Indikator · 2025 semester 1</label>
-              <select id="metric">
-                <option value="muatan">Jumlah muatan</option>
-                <option value="kk">Jumlah KK</option>
-                <option value="bstt">BSTT</option>
-                <option value="bstt_k">BSTT_K</option>
-                <option value="bsbtt">BSBTT</option>
+              <label for="metric">Indikator muatan Sub-SLS</label>
+              <select id="metric" aria-describedby="metricDesc">
+                <option
+                  value="muatan"
+                  data-desc="Nilai total dari kolom muatan hasil rekonsiliasi."
+                >
+                  Muatan total
+                </option>
+                <option
+                  value="bstt"
+                  data-desc="Jumlah bangunan sensus tempat tinggal."
+                >
+                  BSTT · Tempat tinggal
+                </option>
+                <option
+                  value="bsbtt"
+                  data-desc="Jumlah bangunan sensus bukan tempat tinggal."
+                >
+                  BSBTT · Bukan tempat tinggal
+                </option>
+                <option
+                  value="bstt_k"
+                  data-desc="Jumlah bangunan sensus tempat tinggal kosong."
+                >
+                  BSTTK · Tempat tinggal kosong
+                </option>
+                <option value="kk" data-desc="Jumlah kepala keluarga (KK).">
+                  Jumlah KK
+                </option>
               </select>
+              <p class="micro" id="metricDesc"></p>
               <label for="kecFilter">Kecamatan</label
               ><select id="kecFilter">
                 <option value="">Seluruh Kabupaten Blora</option>
@@ -90,8 +112,8 @@
                 <option value="">Semua desa</option>
               </select>
               <p class="micro">
-                Sumber data batas Sub-SLS 2025_1. Nilai kosong dibedakan dari
-                nol.
+                Hasil rekonsiliasi Blora · Semester 1 2025. Wilayah tanpa data
+                berwarna abu-abu.
               </p>
             </div>
             <div id="customForm" hidden>
@@ -300,7 +322,7 @@
             <div class="numbers">
               <div><strong>16</strong>Kecamatan</div>
               <div><strong>295</strong>Desa/Kel.</div>
-              <div><strong>6.223</strong>Sub-SLS</div>
+              <div><strong>6.231</strong>Sub-SLS</div>
             </div>
           </div>
           <footer>BPS Kabupaten Blora</footer>

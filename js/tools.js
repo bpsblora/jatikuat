@@ -332,33 +332,67 @@ action("themeTemplate", "themeStatus", async () => {
   }
   await download(rows, "Templat-" + field);
 });
-const palette = [
-  "#126cc4",
-  "#e88017",
-  "#13896e",
-  "#b03972",
-  "#8854bc",
-  "#6d8108",
-  "#cd4c34",
-  "#394998",
-  "#008896",
-  "#906643",
-  "#cf799b",
-  "#526574",
-];
-const ramp = ["#eff8cd", "#a7e0b1", "#49bdb0", "#177e97", "#153970"];
+const ramp = ["#ffef64", "#ffb334", "#ff7027", "#d52222", "#850018"];
+function shade(i, count) {
+  if (count === 1) return ramp[2];
+  const pos = (i * (ramp.length - 1)) / (count - 1);
+  const a = Math.floor(pos);
+  if (pos === a) return ramp[a];
+  const channel = (n, j) => parseInt(ramp[n].slice(j, j + 2), 16);
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((j) =>
+        Math.round(
+          channel(a, j) + (pos - a) * (channel(a + 1, j) - channel(a, j)),
+        )
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+const measures = [...$("metric").options].map((o) => ({
+  key: o.value,
+  title: o.text.split(" · ")[0],
+  description: o.dataset.desc,
+}));
+function metricHelp() {
+  $("metricDesc").textContent = $("metric").selectedOptions[0].dataset.desc;
+}
+$("metric").onchange = metricHelp;
+metricHelp();
+function loadDetails(properties, active) {
+  const content = info(properties, null);
+  const dl = document.createElement("dl");
+  dl.className = "loads";
+  for (const { key, title, description } of measures) {
+    const row = document.createElement("div");
+    row.title = description;
+    if (key === active) row.className = "current";
+    const term = document.createElement("dt"),
+      amount = document.createElement("dd");
+    term.textContent = title;
+    const value = clean(properties[key]);
+    amount.textContent = value ? fmt(Number(value)) : "Tanpa data";
+    row.append(term, amount);
+    dl.append(row);
+  }
+  content.append(dl);
+  return content;
+}
 function classify(values, scale) {
   const unique = [...new Set(values)];
   if (scale === "nominal") {
     requireValue(
-      unique.length <= palette.length,
+      unique.length <= 12,
       "Maksimal 12 kategori nominal. Gabungkan kategori yang serupa.",
     );
     return unique
       .sort((a, b) => a.localeCompare(b, "id"))
       .map((label, i) => ({
         label,
-        color: palette[i],
+        color: shade(i, unique.length),
         matches: (v) => v === label,
       }));
   }
@@ -373,12 +407,7 @@ function classify(values, scale) {
     );
     return order.map((label, i) => ({
       label,
-      color:
-        "hsl(" +
-        (158 + i * 5) +
-        " 66% " +
-        (84 - (58 * i) / Math.max(1, order.length - 1)) +
-        "%)",
+      color: shade(i, order.length),
       matches: (v) => v === label,
     }));
   }
@@ -394,7 +423,7 @@ function classify(values, scale) {
       : sorted[0] === max
         ? fmt(max)
         : fmt(sorted[0]) + " – " + fmt(max),
-    color: ramp[cut.length === 1 ? 2 : Math.round((4 * i) / (cut.length - 1))],
+    color: shade(i, cut.length),
     matches: (v) => decimal(v) <= max,
   }));
 }
@@ -433,7 +462,8 @@ action("drawTheme", "themeStatus", async () => {
   const level = customTheme ? +$("level").value : 2,
     field = codeFields[level],
     scale = customTheme ? $("scale").value : "ratio";
-  const name = textOf(customTheme ? "dataColumn" : "metric");
+  const metric = measures[$("metric").selectedIndex];
+  const name = customTheme ? textOf("dataColumn") : metric.title;
   const file = dataFiles.theme;
   if (customTheme) requireValue(file, "Pilih berkas terlebih dahulu.");
   const mode = customTheme;
@@ -453,7 +483,7 @@ action("drawTheme", "themeStatus", async () => {
     if (area && !id.startsWith(area)) continue;
     if (!scope.has(id)) scope.set(id, []);
     scope.get(id).push(f);
-    if (!customTheme) values.set(id, clean(f.properties[$("metric").value]));
+    if (!customTheme) values.set(id, clean(f.properties[metric.key]));
   }
   if (customTheme) {
     const id = $("idColumn").value,
@@ -512,6 +542,7 @@ action("drawTheme", "themeStatus", async () => {
     });
     geoLayer
       .bindPopup(() => {
+        if (!mode) return loadDetails(p, metric.key);
         const content = info(
           level === 3 ? { ...p, idsubsls: code } : p,
           null,
@@ -542,7 +573,13 @@ action("drawTheme", "themeStatus", async () => {
   }
   status(
     "themeStatus",
-    fmt(valid.length) +
+    (mode
+      ? ""
+      : name +
+        " · " +
+        fmt(valid.reduce((sum, v) => sum + Number(v), 0)) +
+        "\n") +
+      fmt(valid.length) +
       " dari " +
       fmt(scope.size) +
       " wilayah memiliki data." +
