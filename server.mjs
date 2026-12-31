@@ -1,4 +1,5 @@
 // Node 24+. Serve locally or put behind an HTTPS reverse proxy.
+import { handleRT, setupRT } from "./rt-api.mjs";
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { createReadStream, statSync, mkdirSync, writeFileSync } from "node:fs";
@@ -97,6 +98,7 @@ function report() {
   console.log(dir);
 }
 if (process.argv.includes("--report")) report();
+else if (process.argv.includes("--init-rt")) setupRT(dir);
 else {
   const port = Number(process.env.PORT || 4173);
   const origins = new Set(
@@ -116,6 +118,7 @@ else {
   };
   http
     .createServer(async (req, res) => {
+      if (req.url === "/rt") return handleRT(req, res, dir, origins);
       const end = (status) => {
         res.writeHead(status);
         res.end();

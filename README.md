@@ -8,7 +8,7 @@ Jalankan `node server.mjs --report` untuk membuat ulang **laporan.html** serta *
 
 ## Pilihan untuk GitHub Pages
 
-Secara bawaan halaman publik tidak mengirim statistik. Pilih satu tujuan pengumpulan.
+Halaman publik menggunakan Google Sheets melalui URL collector di js/metrics.js. Statistik harian mencakup kunjungan dan fitur Beranda, termasuk GPS dan rute. Aktivitas Tematik, Koordinat massal, Ukur dan Ketua RT belum dihitung sebagai kategori tersendiri. Untuk mengganti tujuan pengumpulan, pilih salah satu opsi di bawah.
 
 ### Google Sheets tanpa server sendiri
 
@@ -32,3 +32,36 @@ Jalankan server.mjs di host persisten dengan JATI_ORIGIN=https://bpsblora.github
 ## Aset
 
 Leaflet 1.9.4, Plus Jakarta Sans dan modul Turf point-on-feature serta boolean-point-in-polygon disimpan di vendor beserta lisensi. Jumlah cakupan di index.html mengikuti berkas wilayah saat ini. Perbarui juga angka tersebut bila mengganti data.
+
+## Beranda dan peralatan spasial
+
+- **Beranda** mempertahankan pilih wilayah, pencarian koordinat tunggal, GPS dan rute. Pada HP gunakan bilah bawah untuk membuka panel. Hasil pencarian tetap ada saat kembali dari menu lain.
+- **Tematik → Data Sub-SLS** menggunakan FINAL_SLS_202513316.js (6.223 kode unik), sama seperti Beranda. Gunakan pilihan kecamatan dan desa untuk membatasi cakupan. Atribut muatan, kk, bstt, bstt_k dan bsbtt ditampilkan sesuai berkas. Kode 2025_1 adalah periode sumber. Atribut usaha dan nama ketua tidak dipetakan otomatis.
+- **Tematik → File sendiri** menyediakan templat kode BPS per tingkat. Kode kecamatan, desa, SLS dan Sub-SLS berturut-turut memiliki 7, 10, 14 dan 16 digit. Satu kode SLS dapat mewakili beberapa poligon Sub-SLS. Simpan kode sebagai teks sejak awal agar digit terakhir tidak dibulatkan Excel. Satu baris per kode. Kode duplikat tidak dipakai. Unduh baris bermasalah untuk memeriksa nilai kosong atau kode tidak sesuai.
+- **Nominal** memberikan warna berbeda untuk tiap kategori (maksimal 12). **Ordinal** mengurutkan hingga 9 kategori dari rendah ke tinggi menggunakan daftar dipisah titik koma. **Rasio** memakai hingga lima kelas kuantil dengan batas sama digabung. Pilihan awal berupa tebakan, periksa kembali untuk variabel berkode angka seperti Podes. Nilai kosong berwarna abu-abu. Gunakan koma atau titik desimal tanpa pemisah ribuan.
+- Berkas Excel .xlsx dibaca dari lembar pertama. CSV UTF-8 dapat memakai koma, titik koma atau tab. Batas masukan 15 MB, 50.000 baris, 150 kolom dan satu juta sel. Atribut GeoJSON FeatureCollection (maksimal 35 MB) dicocokkan dengan kode wilayah Jatikuat, tanpa mengganti geometri. Batasi berkas hanya pada indikator yang boleh dipakai. Proses impor dan ekspor berjalan di peramban. Tidak ada unggahan file ke layanan statistik.
+- **Koordinat** memeriksa lintang dan bujur desimal WGS84. Kode tugas opsional dibandingkan dengan batas wilayah. Titik pada beberapa poligon ditandai untuk ditinjau. Duplikat diperiksa pada pasangan angka persis, bukan berdasarkan kedekatan. Untuk titik di Sub-SLS lain, jarak dihitung dari titik ke segmen batas terdekat dengan proyeksi lokal dalam meter. Hasil berupa perkiraan, bukan panjang jalan. Nomor kode panjang sebaiknya dibaca dari XLSX. CSV perlu diimpor sebagai teks untuk kolom kode.
+- **Ukur** mendukung garis dan bidang. Gunakan minimal dua titik untuk jarak atau tiga untuk luas. Selesai menutup bidang otomatis. Urungkan menghapus satu titik, Hapus titik mengulang alat yang aktif. Hasil tidak menggantikan pengukuran kadastral.
+
+Di **Tampilan peta**, atur ketebalan batas dan opasitas isi. Beranda dan Tematik menyimpan pengaturan terpisah di browser. Tekan **Pulihkan bawaan** untuk kembali ke nilai awal pada halaman aktif. Garis menyesuaikan tingkat zoom agar wilayah kecil tetap terbaca.
+
+## Lokasi ketua RT
+
+### Pemakaian lintas perangkat
+
+- Masuk di **Ketua RT** dengan kode petugas atau admin. Isi nama ketua RT, mitra dan kegiatan. Gunakan GPS atau pilih titik di peta, periksa Sub-SLS dan pastikan sudah ada izin sebelum mengirim.
+- Admin membuka **Persetujuan**, meninjau lokasi dan menyetujui atau menolak pengajuan. Persetujuan bisa dicabut. Aplikasi memeriksa kecocokan titik dengan poligon saat memilih titik dan sebelum menyetujui. Apps Script memeriksa isian, format kode dan rentang koordinat.
+- Aktifkan **Tampilkan titik disetujui** untuk melihat titik bersama setelah masuk. Aplikasi memuat ulang titik saat masuk, ketika opsi berubah dan ketika tab diaktifkan kembali. Hanya pilihan tampil yang disimpan di browser. Sesi daring hilang saat halaman dimuat ulang dan berlaku maksimal empat jam. Keluar setelah selesai, terutama pada perangkat bersama.
+- Pengajuan termasuk yang ditolak disimpan di Google Sheets privat, terpisah dari statistik. Kode petugas memberi akses ke seluruh titik disetujui. Bagikan hanya kepada petugas berwenang. Sebelum memakai data rumah nyata, ganti kode sementara, tetapkan masa simpan, batasi akses dan pertimbangkan akun per petugas. Penyedia peta dasar menerima permintaan ubin untuk area yang dilihat.
+
+### Pengelolaan Apps Script
+
+1. Aplikasi memakai URL web app di `js/rt.js`. Untuk instalasi yang sudah berjalan, buka **Setelan project → Properti skrip** di proyek Apps Script privat. `ADMIN` adalah kode admin, `MITRA` kode petugas dan `BUKU` ID spreadsheet. Ganti kode peran di sini dengan dua nilai berbeda. Sesi yang sudah aktif dapat bertahan sampai kedaluwarsa. Jangan membagikan proyek, spreadsheet atau kode admin kepada petugas.
+2. Untuk instalasi baru, salin `GeotagRT.gs` ke proyek Apps Script privat terpisah. Atur properti `MITRA` dengan kode pilihan lalu jalankan `siapkan` dan beri izin. Fungsi ini membuat kode admin dan spreadsheet privat jika belum ada. Jangan gunakan spreadsheet statistik. Pertahankan nama tab **Pengajuan** dan urutan kolom.
+3. Deploy sebagai aplikasi web yang dijalankan oleh pemilik dan dapat dipanggil siapa saja. Kode diperiksa di server melalui POST. Gunakan URL berakhiran `/exec` di `js/rt.js`. Jangan menyimpan kode akses di repo. Untuk memperbarui skrip gunakan versi baru pada deployment yang sama agar URL tetap. Layanan memerlukan internet dan tunduk pada kuota Apps Script.
+
+### Pengujian lokal tanpa Google Sheets
+
+Dengan Node 24+, jalankan `node server.mjs --init-rt` sekali lalu `node server.mjs`. Buka `http://127.0.0.1:4173/?rt=local`. Baca kode uji dari `akses-rt.json` di direktori privat JATI_DATA di luar repo. Mode ini memakai SQLite lokal dan tidak menyinkronkan data dengan Google Sheets. Tanpa parameter tersebut, localhost juga menggunakan layanan RT daring.
+
+Pustaka tambahan di vendor adalah ExcelJS dan Papa Parse untuk berkas serta Turf area dan kinks untuk pengukuran.

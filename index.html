@@ -15,7 +15,11 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <script defer src="js/atlas.js"></script>
+    <link rel="stylesheet" href="css/tools.css" />
+    <script defer src="vendor/measure.js"></script>
+    <script defer src="js/atlas.js?v=phase1"></script>
+    <script defer src="js/tools.js"></script>
+    <script defer src="js/rt.js"></script>
   </head>
   <body>
     <header>
@@ -33,7 +37,16 @@
       <div>
         <strong>Jatikuat</strong><small>Kerja Teliti Cakupan Akurat</small>
       </div>
-      <button id="help" data-icon="help">Panduan</button>
+      <nav aria-label="Menu utama">
+        <button data-page="home" data-icon="home" aria-current="page">
+          Beranda
+        </button>
+        <button data-page="theme" data-icon="theme">Tematik</button>
+        <button data-page="batch" data-icon="table">Koordinat</button>
+        <button data-page="measure" data-icon="ruler">Ukur</button>
+        <button data-page="rt" data-icon="pin">Ketua RT</button>
+      </nav>
+      <button id="help" aria-label="Panduan" data-icon="help">Panduan</button>
       <button id="gps" data-icon="gps" class="primary" aria-pressed="false">
         <span>Lokasi saya</span>
       </button>
@@ -49,51 +62,282 @@
             aria-label="Tutup panel"
           ></button>
         </div>
-        <div class="tabs">
-          <button data-icon="map" id="areas" aria-pressed="true">Wilayah</button
-          ><button data-icon="pin" id="points" aria-pressed="false">
-            Koordinat
-          </button>
-        </div>
-        <form id="region">
-          <div id="fields"></div>
-          <button class="primary wide" id="apply" data-icon="search" disabled>
-            Tampilkan di peta
-          </button>
-        </form>
-        <form id="coordinate" hidden>
-          <label for="coords">Lintang, bujur</label>
-          <input
-            id="coords"
-            placeholder="-6.9697, 111.4189"
-            aria-describedby="hint error"
-          />
-          <p id="hint">
-            Gunakan titik untuk desimal dan koma untuk memisahkan lintang dari
-            bujur.
-          </p>
-          <p id="error" role="alert"></p>
-          <button class="primary wide" id="find" data-icon="search">
-            Cari koordinat
-          </button>
-        </form>
-        <div class="coverage">
-          <b data-icon="layers">Cakupan Kabupaten Blora</b>
-          <div class="numbers">
-            <div><strong>16</strong>Kecamatan</div>
-            <div><strong>295</strong>Desa/Kel.</div>
-            <div><strong>6.223</strong>Sub-SLS</div>
+        <div id="extras" hidden>
+          <div id="theme" hidden>
+            <p>
+              Pilih indikator untuk mewarnai wilayah. Ketuk wilayah pada peta
+              untuk membaca nilainya.
+            </p>
+            <div class="switch">
+              <button id="builtin" aria-pressed="true">Data Sub-SLS</button
+              ><button id="custom" aria-pressed="false">File sendiri</button>
+            </div>
+            <div id="builtinForm">
+              <label for="metric">Indikator · 2025 semester 1</label>
+              <select id="metric">
+                <option value="muatan">Jumlah muatan</option>
+                <option value="kk">Jumlah KK</option>
+                <option value="bstt">BSTT</option>
+                <option value="bstt_k">BSTT_K</option>
+                <option value="bsbtt">BSBTT</option>
+              </select>
+              <label for="kecFilter">Kecamatan</label
+              ><select id="kecFilter">
+                <option value="">Seluruh Kabupaten Blora</option>
+              </select>
+              <label for="desaFilter">Desa / kelurahan</label
+              ><select id="desaFilter" disabled>
+                <option value="">Semua desa</option>
+              </select>
+              <p class="micro">
+                Sumber data batas Sub-SLS 2025_1. Nilai kosong dibedakan dari
+                nol.
+              </p>
+            </div>
+            <div id="customForm" hidden>
+              <label for="level">Tingkat wilayah</label>
+              <select id="level">
+                <option value="0">Kecamatan · 7 digit</option>
+                <option value="1" selected>Desa · 10 digit</option>
+                <option value="3">SLS · 14 digit</option>
+                <option value="2">Sub-SLS · 16 digit</option>
+              </select>
+              <button class="textLink" id="themeTemplate">
+                Unduh templat kode wilayah ↓
+              </button>
+              <label for="themeFile">Excel (.xlsx), CSV atau GeoJSON</label
+              ><input type="file" id="themeFile" accept=".xlsx,.csv,.geojson" />
+              <p class="micro">
+                Lembar pertama, judul kolom di baris pertama. Simpan kode
+                sebagai teks. GeoJSON memakai atribut yang dicocokkan ke batas
+                Jatikuat. File diproses di perangkat.
+              </p>
+              <div id="themeColumns" hidden>
+                <label for="idColumn">Kolom kode wilayah</label
+                ><select id="idColumn"></select>
+                <label for="dataColumn">Kolom indikator</label
+                ><select id="dataColumn"></select>
+                <label for="scale">Skala data</label
+                ><select id="scale">
+                  <option value="ratio">Rasio · angka</option>
+                  <option value="nominal">Nominal · kategori</option>
+                  <option value="ordinal">Ordinal · kategori berurutan</option>
+                </select>
+                <div id="orderBox" hidden>
+                  <label for="ordering">Urutan dari rendah ke tinggi</label
+                  ><textarea
+                    id="ordering"
+                    placeholder="Rendah; Sedang; Tinggi"
+                  ></textarea>
+                  <p class="micro">Pisahkan kategori dengan titik koma.</p>
+                </div>
+              </div>
+            </div>
+            <button class="primary wide" id="drawTheme">
+              Tampilkan peta tematik
+            </button>
+            <div role="status" id="themeStatus"></div>
+            <button class="textLink" id="unmatched" hidden>
+              Unduh baris bermasalah ↓
+            </button>
+          </div>
+          <div id="batch" hidden>
+            <p>
+              Identifikasi wilayah dan periksa kesesuaian titik dengan kode
+              penugasan dalam satu proses.
+            </p>
+            <button id="coordTemplate" class="textLink">
+              Unduh contoh koordinat ↓
+            </button>
+            <label for="batchFile">Berkas .xlsx atau .csv</label
+            ><input id="batchFile" type="file" accept=".xlsx,.csv" />
+            <p class="micro">
+              Gunakan lintang dan bujur dalam derajat desimal. Baris pertama
+              berisi judul kolom. Data diproses di perangkat.
+            </p>
+            <div id="batchColumns" hidden>
+              <div class="pair">
+                <div>
+                  <label for="latCol">Lintang</label
+                  ><select id="latCol"></select>
+                </div>
+                <div>
+                  <label for="lngCol">Bujur</label
+                  ><select id="lngCol"></select>
+                </div>
+              </div>
+              <label for="targetCol">Kode wilayah tugas · opsional</label
+              ><select id="targetCol"></select>
+              <p class="micro">
+                Kode BPS 7, 10, 14, atau 16 digit dalam format teks. Tanpa kode
+                pun titik duplikat, tertukar, dan di luar cakupan tetap
+                diperiksa.
+              </p>
+              <button class="wide primary" id="runBatch">
+                Identifikasi &amp; validasi
+              </button>
+            </div>
+            <div id="batchStatus" role="status"></div>
+            <div id="downloads" hidden>
+              <div class="pair">
+                <button id="xlsx">Excel ↓</button
+                ><button id="csv">CSV ↓</button>
+              </div>
+              <button class="textLink" id="review">Lihat tabel hasil</button>
+              <button id="plot" class="wide primary">
+                Tampilkan titik di peta
+              </button>
+            </div>
+          </div>
+          <div id="measure" hidden>
+            <div class="switch">
+              <button id="distance" aria-pressed="true">Jarak</button
+              ><button id="surface" aria-pressed="false">Luas</button>
+            </div>
+            <p id="how"></p>
+            <div class="readout" id="reading" aria-live="polite"></div>
+            <div class="pair">
+              <button id="undo">Urungkan</button
+              ><button id="erase">Hapus titik</button>
+            </div>
+            <button id="begin" class="primary wide">Mulai mengukur</button>
+            <p class="micro">
+              Perkiraan berdasarkan garis lurus di permukaan bumi. Hasil luas
+              tidak untuk penetapan batas tanah.
+            </p>
+          </div>
+          <div id="rt" hidden>
+            <p>
+              Lokasi rumah ketua RT untuk kegiatan lapangan. Hanya petugas
+              berwenang yang dapat melihat titik yang disetujui.
+            </p>
+            <p class="micro" id="rtMode">
+              Pengajuan disimpan di Google Sheets privat. Masuk kembali saat
+              membuka ulang aplikasi untuk melihat titik yang disetujui.
+            </p>
+            <form id="login">
+              <label for="access">Kode akses petugas atau admin</label>
+              <input id="access" type="password" autocomplete="off" required />
+              <button class="primary wide">Masuk</button>
+            </form>
+            <div id="private" hidden>
+              <div class="heading">
+                <b id="role"></b
+                ><button id="logout" class="textLink">Keluar</button>
+              </div>
+              <label class="check"
+                ><input type="checkbox" id="markers" />Tampilkan titik disetujui
+                saat membuka peta</label
+              >
+              <div class="switch">
+                <button id="submitTab" aria-pressed="true">Ajukan titik</button
+                ><button id="queueTab" aria-pressed="false" hidden>
+                  Persetujuan
+                </button>
+              </div>
+              <form id="proposal">
+                <label for="chief">Nama ketua RT</label
+                ><input id="chief" required maxlength="100" />
+                <label for="partner">Nama mitra pengusul</label
+                ><input id="partner" required maxlength="100" />
+                <label for="activity">Nama kegiatan</label
+                ><input id="activity" required maxlength="140" />
+                <label>Lokasi rumah</label>
+                <div class="pair">
+                  <button type="button" id="tagGPS">Gunakan GPS</button
+                  ><button type="button" id="choose">Pilih di peta</button>
+                </div>
+                <div id="location" class="micro">Belum ada titik.</div>
+                <label class="check"
+                  ><input id="consent" required type="checkbox" />Saya sudah
+                  memperoleh izin ketua RT untuk menyimpan dan membagikan titik
+                  ini kepada petugas.</label
+                >
+                <button class="primary wide" id="send">
+                  Kirim untuk persetujuan
+                </button>
+              </form>
+              <div id="approval" hidden>
+                <button class="textLink" id="refresh">Muat ulang daftar</button>
+                <div id="pending"></div>
+              </div>
+            </div>
+            <div role="status" id="rtStatus"></div>
           </div>
         </div>
-        <footer>BPS Kabupaten Blora</footer>
+        <div id="home">
+          <div class="tabs">
+            <button data-icon="map" id="areas" aria-pressed="true">
+              Wilayah</button
+            ><button data-icon="pin" id="points" aria-pressed="false">
+              Koordinat
+            </button>
+          </div>
+          <form id="region">
+            <div id="fields"></div>
+            <button class="primary wide" id="apply" data-icon="search" disabled>
+              Tampilkan di peta
+            </button>
+          </form>
+          <form id="coordinate" hidden>
+            <label for="coords">Lintang, bujur</label>
+            <input
+              id="coords"
+              placeholder="-6.9697, 111.4189"
+              aria-describedby="hint error"
+            />
+            <p id="hint">
+              Gunakan titik untuk desimal dan koma untuk memisahkan lintang dari
+              bujur.
+            </p>
+            <p id="error" role="alert"></p>
+            <button class="primary wide" id="find" data-icon="search">
+              Cari koordinat
+            </button>
+          </form>
+          <div class="coverage">
+            <b data-icon="layers">Cakupan Kabupaten Blora</b>
+            <div class="numbers">
+              <div><strong>16</strong>Kecamatan</div>
+              <div><strong>295</strong>Desa/Kel.</div>
+              <div><strong>6.223</strong>Sub-SLS</div>
+            </div>
+          </div>
+          <footer>BPS Kabupaten Blora</footer>
+        </div>
       </aside>
       <section aria-label="Peta Kabupaten Blora">
         <div id="map"></div>
         <div id="layers">
-          <button id="layerButton" data-icon="layers" aria-expanded="false">
-            Jenis peta
+          <button
+            id="layerButton"
+            aria-controls="mapOptions"
+            data-icon="layers"
+            aria-expanded="false"
+          >
+            Tampilan peta
           </button>
-          <div id="styles" hidden></div>
+          <div id="mapOptions" hidden>
+            <div id="look">
+              <label for="lineScale"
+                >Ketebalan batas <output id="lineValue"></output
+              ></label>
+              <input
+                type="range"
+                id="lineScale"
+                min="50"
+                max="200"
+                step="10"
+                value="100"
+              />
+              <label for="fillScale"
+                >Opasitas isi <output id="fillValue"></output
+              ></label>
+              <input type="range" id="fillScale" min="0" max="100" step="1" />
+              <button id="defaultLook" type="button">Pulihkan bawaan</button>
+            </div>
+            <div id="styles" aria-label="Jenis peta"></div>
+          </div>
         </div>
         <div id="tools">
           <button
@@ -110,6 +354,12 @@
           <button data-icon="plus" id="plus" aria-label="Perbesar"></button>
           <button data-icon="minus" id="minus" aria-label="Perkecil"></button>
         </div>
+        <div id="key" hidden></div>
+        <div id="mapAction" hidden>
+          <span></span
+          ><button id="backOne" aria-label="Urungkan titik">Urungkan</button
+          ><button id="finish" class="primary">Selesai</button>
+        </div>
         <div id="legend"><i></i><span>Batas kecamatan</span></div>
         <output id="notice" hidden></output>
         <button
@@ -122,6 +372,34 @@
         </button>
       </section>
     </main>
+    <dialog id="records">
+      <div class="heading">
+        <h2>Hasil koordinat</h2>
+        <button
+          data-icon="close"
+          aria-label="Tutup tabel"
+          id="closeTable"
+        ></button>
+      </div>
+      <div class="pair">
+        <input
+          id="searchRows"
+          type="search"
+          aria-label="Cari hasil"
+          placeholder="Cari hasil…"
+        /><select id="rowFilter" aria-label="Status">
+          <option value="">Semua status</option>
+          <option>Perlu diperiksa</option>
+          <option>Sesuai</option>
+          <option>Teridentifikasi</option>
+        </select>
+      </div>
+      <div class="scrollTable"><table></table></div>
+      <div class="heading">
+        <button id="prev">Sebelumnya</button><span id="pageNo"></span
+        ><button id="next">Berikutnya</button>
+      </div>
+    </dialog>
     <dialog id="guide">
       <div class="heading">
         <h2>Panduan Jatikuat</h2>
@@ -148,6 +426,12 @@
         menggunakan titik perkiraan di dalam batas. Layanan OSRM menerima titik
         awal dan tujuan saat Anda meminta rute. Google Maps menerima tujuan jika
         tautannya dibuka.
+      </p>
+      <b>Peralatan</b>
+      <p>
+        Tematik mewarnai wilayah dari data bawaan atau file Anda. Koordinat
+        memeriksa banyak titik sekaligus. Ukur menghitung jarak dan luas. Ketua
+        RT memerlukan akses petugas.
       </p>
       <b>Statistik penggunaan</b>
       <p>

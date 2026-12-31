@@ -1,6 +1,10 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  home: "M3 10l9-8 9 8v11h-6v-7H9v7H3z",
+  theme: "M3 4h18v16H3zM3 13l6-3 4 4 8-6M9 10V4m4 10v6",
+  table: "M3 4h18v16H3zM3 9h18M3 14h18M10 9v11",
+  ruler: "M2 16 16 2l6 6-14 14zM6 12l3 3m1-7 3 3m1-7 3 3",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01",
   gps: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 1v4m0 14v4M1 12h4m14 0h4M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
   reset: "M3 11a9 9 0 1 1 2 7M3 4v7h7",
@@ -85,11 +89,11 @@ for (const [name, code] of Object.entries(tiles)) {
   };
 }
 function toggleStyles(open) {
-  $("styles").hidden = !open;
+  $("mapOptions").hidden = !open;
   $("layerButton").ariaExpanded = String(open);
 }
 $("styles").firstChild.click();
-$("layerButton").onclick = () => toggleStyles($("styles").hidden);
+$("layerButton").onclick = () => toggleStyles($("mapOptions").hidden);
 $("plus").onclick = () => map.zoomIn();
 $("minus").onclick = () => map.zoomOut();
 $("help").onclick = () => $("guide").showModal();
@@ -106,7 +110,7 @@ function collapse() {
 $("closePanel").onclick = collapse;
 document.addEventListener("click", (e) => {
   if (!e.target.closest("#layers")) toggleStyles(false);
-  document.querySelectorAll("details[open]").forEach((d) => {
+  document.querySelectorAll("#fields details[open]").forEach((d) => {
     if (!d.contains(e.target)) d.open = false;
   });
   if (e.target.closest("section") && !e.target.closest("#openPanel"))
@@ -114,11 +118,11 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || $("guide").open) return;
-  const d = document.querySelector("details[open]");
+  const d = document.querySelector("#fields details[open]");
   if (d) {
     d.open = false;
     d.firstChild.focus();
-  } else if (!$("styles").hidden) toggleStyles(false);
+  } else if (!$("mapOptions").hidden) toggleStyles(false);
   else collapse();
 });
 function mode(coords) {
@@ -126,16 +130,17 @@ function mode(coords) {
   $("points").ariaPressed = String(coords);
   $("region").hidden = coords;
   $("coordinate").hidden = !coords;
-  $("panel").querySelector("h1").textContent = coords
-    ? "Cari koordinat"
-    : "Cari wilayah";
+  if (!$("home").hidden)
+    $("panel").querySelector("h1").textContent = coords
+      ? "Cari koordinat"
+      : "Cari wilayah";
 }
 $("areas").onclick = () => mode(false);
 $("points").onclick = () => mode(true);
 
 const names = ["Kecamatan", "Desa / kelurahan", "SLS / Sub-SLS"];
 const keys = ["idkec", "iddesa", "idsubsls"];
-const colors = ["#006f60", "#bf5900", "#bf3046"];
+const colors = ["#00594f", "#a94900", "#b01840"];
 const selected = names.map(() => new Map());
 const requests = [];
 function load(i) {
@@ -382,7 +387,7 @@ $("fit").onclick = () => {
 };
 new ResizeObserver(() => {
   map.invalidateSize();
-  if (labels.getLayers().length && !following) fit();
+  if (!$("home").hidden && labels.getLayers().length && !following) fit();
 }).observe($("map"));
 function info(p, point, extra = "") {
   const el = document.createElement("div");
@@ -425,6 +430,104 @@ const popup = {
   autoPanPaddingBottomRight: L.point(12, 85),
   autoPanPaddingTopLeft: L.point(12, 65),
 };
+// One canvas pass keeps the white casing and boundary aligned even at fractional zoom.
+const looks = {
+  home: { width: 100, fill: 23 },
+  theme: { width: 100, fill: 88 },
+};
+let currentLook = "home";
+const BoundaryCanvas = L.Canvas.extend({
+  _fillStroke(ctx, layer) {
+    const opt = layer.options;
+    const kind = this.options.kind;
+    const settings = looks[kind];
+    const zoom = this._map.getZoom();
+    const theme = kind === "theme";
+    const detailed = opt.level >= 2;
+    const dense = detailed && zoom < 12;
+    const selected = layer.isPopupOpen();
+    const weight = theme
+      ? dense
+        ? 0.82
+        : detailed && zoom < 14
+          ? 1.25
+          : 1.7
+      : dense
+        ? 1.5
+        : detailed && zoom < 14
+          ? 2.2
+          : 3;
+    opt.weight = (weight * settings.width) / 100 + (selected ? 1.7 : 0);
+    opt.fillOpacity = Math.min(
+      1,
+      (settings.fill / 100) * (opt.missing ? 0.5 : 1) + (selected ? 0.12 : 0),
+    );
+    if (!dense || selected) {
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineWidth = opt.weight + (theme ? 1.45 : 2.75);
+      ctx.globalAlpha = theme ? 0.9 : 1;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.restore();
+    }
+    L.Canvas.prototype._fillStroke.call(this, ctx, layer);
+  },
+  repaint() {
+    if (this._map) {
+      this._redrawBounds = null;
+      this._requestRedraw({});
+    }
+  },
+});
+const homeCanvas = new BoundaryCanvas({ kind: "home", padding: 0.25 });
+const themeCanvas = new BoundaryCanvas({ kind: "theme", padding: 0.25 });
+function updateLook(mode) {
+  currentLook = mode;
+  $("look").hidden = !Object.hasOwn(looks, mode);
+  if ($("look").hidden) return;
+  const setting = looks[mode];
+  $("lineScale").value = setting.width;
+  $("fillScale").value = setting.fill;
+  $("lineValue").textContent = setting.width + "%";
+  $("fillValue").textContent = setting.fill + "%";
+  (mode === "home" ? homeCanvas : themeCanvas).repaint();
+}
+for (const mode of Object.keys(looks)) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("jati.look." + mode));
+    if (
+      saved &&
+      Number.isInteger(saved.width) &&
+      saved.width >= 50 &&
+      saved.width <= 200 &&
+      Number.isInteger(saved.fill) &&
+      saved.fill >= 0 &&
+      saved.fill <= 100
+    )
+      looks[mode] = saved;
+  } catch {}
+}
+function editLook(reset = false) {
+  if (!Object.hasOwn(looks, currentLook)) return;
+  const entry = looks[currentLook];
+  entry.width = reset ? 100 : +$("lineScale").value;
+  entry.fill = reset
+    ? currentLook === "home"
+      ? 23
+      : 88
+    : +$("fillScale").value;
+  updateLook(currentLook);
+  try {
+    localStorage.setItem("jati.look." + currentLook, JSON.stringify(entry));
+  } catch {}
+}
+$("lineScale").oninput = $("fillScale").oninput = () => editLook();
+$("defaultLook").onclick = () => editLook(true);
+map.on("popupopen popupclose", () => {
+  homeCanvas.repaint();
+  themeCanvas.repaint();
+});
 function show(features, i) {
   $("legend").hidden = false;
   $("legend").lastElementChild.textContent =
@@ -432,11 +535,14 @@ function show(features, i) {
   $("legend").firstElementChild.style.cssText =
     "border-color:" + colors[i] + ";background:" + colors[i] + "22";
   L.geoJSON(features, {
+    renderer: homeCanvas,
     style: {
-      weight: i ? 2.5 : 1.8,
+      renderer: homeCanvas,
+      level: i,
       color: colors[i],
-      fillOpacity: 0.105,
-      opacity: 0.92,
+      fillColor: ["#008773", "#ef820c", "#fa375d"][i],
+      weight: 3,
+      opacity: 1,
     },
     onEachFeature(f, layer) {
       layer.bindPopup(
@@ -465,7 +571,7 @@ function show(features, i) {
       }
     },
   }).addTo(results);
-  if (!following) fit();
+  if (!following && !$("home").hidden) fit();
 }
 async function reset() {
   clearMap();
