@@ -144,18 +144,33 @@ const colors = ["#00594f", "#a94900", "#b01840"];
 const selected = names.map(() => new Map());
 const requests = [];
 function load(i) {
-  if (!requests[i])
-    requests[i] = new Promise((resolve, reject) => {
+  if (requests[i]) return requests[i];
+  const key = ["kec", "desa", "sls"][i];
+  const src = "js/peta/FINAL_" + key.toUpperCase() + "_202513316.js";
+  requests[i] = new Promise((resolve, reject) => {
+    // Share both attempts across tools loading the same boundary file.
+    function attempt(retry) {
       const script = document.createElement("script");
-      const key = ["kec", "desa", "sls"][i];
-      script.src = "js/peta/FINAL_" + key.toUpperCase() + "_202513316.js";
-      script.onload = () => resolve(window["batas_" + key].features);
-      script.onerror = () => {
+      script.src = retry ? src + "?retry=1" : src;
+      function failed() {
+        script.remove();
+        if (!retry && navigator.onLine) {
+          setTimeout(() => attempt(true), 900);
+          return;
+        }
         requests[i] = null;
         reject(Error("Data gagal dimuat. Periksa koneksi dan coba lagi."));
+      }
+      script.onload = () => {
+        const features = window["batas_" + key]?.features;
+        if (Array.isArray(features) && features.length) resolve(features);
+        else failed();
       };
+      script.onerror = failed;
       document.head.append(script);
-    });
+    }
+    attempt(false);
+  });
   return requests[i];
 }
 function title(s) {
