@@ -1,193 +1,164 @@
 <!doctype html>
-<html lang="en">
-    <head>
-        <!-- Required meta tags -->
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-        <link rel="shortcut icon" type="image/jpg" href="favicon.ico"/>
-
-
-        <!-- Fonts -->
-        <link href="https://fonts.googleapis.com/css?family=Roboto:300,400&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css?family=Poppins:300,400,500&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css?family=Source+Serif+Pro:400,600&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="fonts/icomoon/style.css">
-
-
-        <!-- Bootstrap CSS -->
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">        
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
-        <!-- Leaflet -->
-        <link href="https://leafletjs-cdn.s3.amazonaws.com/content/leaflet/master/leaflet.css" rel="stylesheet" type="text/css" />
-
-        <!-- Select2 -->
-        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-
-        <!-- Leaflet Routing Machine -->
-        <link rel="stylesheet" href="css/leaflet-routing-machine.css" />
-
-        <!-- Style -->
-        <link rel="stylesheet" href="css/style.css">
-
-
-
-        <title>Jatikuat</title>
-    </head>
-    <body>
-        <aside class="sidebar">
-            <div class="toggle">
-                <a href="#" class="burger js-menu-toggle" data-toggle="collapse" data-target="#main-navbar">
-                    <span></span>
-                </a>
-            </div>
-            <div class="side-inner">
-
-                <div class="profile">
-                    <img src="https://imgur.com/lbAkUbz.png" alt="Image" class="img-fluid">
-                    <h3 class="name">Jatikuat</h3>
-                    <span class="country">Kerja Teliti Cakupan Akurat</span>
-                </div>
-
-                <div class="counter d-flex justify-content-center">
-                    <!-- <div class="row justify-content-center"> -->
-                        <div class="col">
-                            <strong class="numberkec">892</strong>
-                            <p class="number-label">Kecamatan</p>
-                        </div>
-                        <div class="col">
-                            <strong class="numberdesa">22.5k</strong>
-                            <p class="number-label">Desa</p>
-                        </div>
-                        <div class="col">
-                            <strong class="numbersls">150</strong>
-                            <p class="number-label">SLS</p>
-                        </div>
-                    <!-- </div> -->
-                </div>
-                
-                <div class="nav-menu">
-                    <ul>
-                        <li class="active"><a href="#"><span class="icon-home mr-3"></span>Peta Lokasi</a></li>
-                        <li><a href="#"><span class="icon-search2 mr-3"></span>Live Location (coming soon)</a></li>
-
-                    </ul>
-                </div>
-            </div>
-            
-        </aside>
-        <main>
-            <div class="site-section">
-                <div class="container-fluid p-0">
-                    <div class="row justify-content-center m-0">
-                        <div class="col-md-12 p-0">
-                            <div class="row">
-
-                                <!-- Map Section -->
-                                <div id="map"></div>
-                                
-
-
-
-                                <div class="dropdown-container p-0">
-                                    <!-- Button to toggle collapse -->
-                                    <button class="btn btn-xs btn-info w-100 m-0 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#dropdownContent" aria-expanded="false" aria-controls="dropdownContent">
-                                        <i class="bi bi-filter me-2"></i>Menu Filterrr
-                                    </button>
-
-                                    <!-- Collapsible div content -->
-                                    <div id="dropdownContent" class="collapse">
-                                        <div class="row p-1">
-                                            <div class="col-12 mt-1 px-1">
-                                                <label class="small fw-bold">Pilih Kecamatan:</label>
-                                                <select id="kecamatan" multiple="multiple" class="form-select" style="width: 100%"></select>
-
-                                            </div>
-                                            <div class="col-12 mt-1 px-1">
-                                                <label class="small fw-bold">Pilih Desa:</label>
-                                                <select id="desa" multiple="multiple" class="form-select"></select>
-
-                                            </div>
-                                            <div class="col-12 mt-1 px-1 select2-sls">
-                                                <label class="small fw-bold">Pilih SLS:</label>
-                                                <select id="sls" multiple="multiple" class="form-select"></select>
-
-                                            </div>
-                                            <div class="col-12 mt-1 px-1">
-                                                  <button id="btnShow" class="btn btn-xs btn-warning w-100">Tampilkan Peta</button>
-                                            </div>
-                                            <div class="col-12 mt-1 px-1">
-                                                  <button id="showUserLocation" onclick='goToOurLocation()' class="btn btn-xs btn-warning w-100">Tampilkan Lokasi Pengguna</button>
-                                            </div>
-                                            <div class="col-12 mt-1 px-1">
-                                                <!-- Divider -->
-                                                <hr class="mt-2 mb-1">
-                                            </div>
-                                            <p class="small fw-bold">Cari Koordinat (latitude, longitude) </p>
-
-                                            <!-- Elemen Search -->
-                                            <div class="col-12 mt-1 px-1">
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text" id="basic-addon1">
-                                                        <i class="bi bi-search"></i>
-                                                    </span>
-                                                    <input id="searchInput" type="text" class="form-control input-xs" placeholder="Cari koordinat..." aria-label="Cari koordinat" aria-describedby="basic-addon1">
-                                                    <button id="searchButton" class="btn btn-warning btn-xs" type="button">Cari</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                                
-
-                              
-
-
-
-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-        
-        
-
-        <script src="js/jquery-3.3.1.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-
-        <!-- Leaflet -->        
-        <script src="https://leafletjs-cdn.s3.amazonaws.com/content/leaflet/master/leaflet-src.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/@turf/turf"></script>
-        <script type="text/javascript" src="js/leaflet-routing-machine.js"></script>
-        <script type="text/javascript" src="js/Leaflet.Icon.Glyph.js"></script>
-        
-
-        <!-- Turf -->        
-        <script src="https://cdn.jsdelivr.net/npm/@turf/turf"></script>
-
-        <!-- Peta Geojson -->
-        <script type="text/javascript" src="js/peta/FINAL_SLS_202513316.js"></script>
-        <script type="text/javascript" src="js/peta/final_bs_202313316.js"></script>
-        <script type="text/javascript" src="js/peta/FINAL_DESA_202513316.js"></script>
-        <script type="text/javascript" src="js/peta/FINAL_KEC_202513316.js"></script>
-        <script type="text/javascript" src="js/16_landmark_3316.js"></script>
-
-        <!-- JS custom -->
-        <script type="text/javascript" src="js/main.js"></script>
-        <script type="text/javascript" src="js/map.js"></script>
-        <script type="text/javascript" src="js/select2.js"></script>
-        <script type="text/javascript" src="js/finduserlocation.js"></script>
-        <script type="text/javascript" src="js/navigation.js"></script>
-
-
-
-
-    </body>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#006f61" />
+    <title>Jatikuat · Peta Wilayah Kabupaten Blora</title>
+    <link rel="stylesheet" href="vendor/leaflet.css" />
+    <link rel="stylesheet" href="css/leaflet-routing-machine.css" />
+    <link rel="stylesheet" href="css/atlas.css" />
+    <script defer src="vendor/leaflet.js"></script>
+    <script defer src="js/leaflet-routing-machine.js"></script>
+    <script defer src="vendor/geo.js"></script>
+    <script defer src="js/metrics.js"></script>
+    <script defer src="js/atlas.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg class="brand" viewBox="0 0 42 44" aria-hidden="true">
+        <path
+          fill="#00796a"
+          d="M21 43C16 37 3 27 3 18a18 18 0 1 1 36 0c0 9-13 19-18 25Z"
+        />
+        <path
+          fill="#fff"
+          d="m8 16 13-7 13 7-13 7zm1 5 12 6 12-6v4l-12 6-12-6z"
+        />
+        <path fill="#ffb44b" d="m21 9 13 7-7 4-13-7z" />
+      </svg>
+      <div>
+        <strong>Jatikuat</strong><small>Kerja Teliti Cakupan Akurat</small>
+      </div>
+      <button id="help" data-icon="help">Panduan</button>
+      <button id="gps" data-icon="gps" class="primary" aria-pressed="false">
+        <span>Lokasi saya</span>
+      </button>
+    </header>
+    <main>
+      <aside id="panel">
+        <div class="heading">
+          <h1>Cari wilayah</h1>
+          <button id="reset" data-icon="reset">Reset</button
+          ><button
+            id="closePanel"
+            data-icon="down"
+            aria-label="Tutup panel"
+          ></button>
+        </div>
+        <div class="tabs">
+          <button data-icon="map" id="areas" aria-pressed="true">Wilayah</button
+          ><button data-icon="pin" id="points" aria-pressed="false">
+            Koordinat
+          </button>
+        </div>
+        <form id="region">
+          <div id="fields"></div>
+          <button class="primary wide" id="apply" data-icon="search" disabled>
+            Tampilkan di peta
+          </button>
+        </form>
+        <form id="coordinate" hidden>
+          <label for="coords">Lintang, bujur</label>
+          <input
+            id="coords"
+            placeholder="-6.9697, 111.4189"
+            aria-describedby="hint error"
+          />
+          <p id="hint">
+            Gunakan titik untuk desimal dan koma untuk memisahkan lintang dari
+            bujur.
+          </p>
+          <p id="error" role="alert"></p>
+          <button class="primary wide" id="find" data-icon="search">
+            Cari koordinat
+          </button>
+        </form>
+        <div class="coverage">
+          <b data-icon="layers">Cakupan Kabupaten Blora</b>
+          <div class="numbers">
+            <div><strong>16</strong>Kecamatan</div>
+            <div><strong>295</strong>Desa/Kel.</div>
+            <div><strong>6.223</strong>Sub-SLS</div>
+          </div>
+        </div>
+        <footer>BPS Kabupaten Blora</footer>
+      </aside>
+      <section aria-label="Peta Kabupaten Blora">
+        <div id="map"></div>
+        <div id="layers">
+          <button id="layerButton" data-icon="layers" aria-expanded="false">
+            Jenis peta
+          </button>
+          <div id="styles" hidden></div>
+        </div>
+        <div id="tools">
+          <button
+            id="follow"
+            data-icon="gps"
+            aria-label="Ikuti posisi saya"
+            hidden
+          ></button>
+          <button
+            data-icon="fit"
+            id="fit"
+            aria-label="Lihat seluruh hasil"
+          ></button>
+          <button data-icon="plus" id="plus" aria-label="Perbesar"></button>
+          <button data-icon="minus" id="minus" aria-label="Perkecil"></button>
+        </div>
+        <div id="legend"><i></i><span>Batas kecamatan</span></div>
+        <output id="notice" hidden></output>
+        <button
+          id="openPanel"
+          class="primary"
+          data-icon="search"
+          aria-controls="panel"
+        >
+          Cari wilayah
+        </button>
+      </section>
+    </main>
+    <dialog id="guide">
+      <div class="heading">
+        <h2>Panduan Jatikuat</h2>
+        <button id="dismiss" aria-label="Tutup" data-icon="close"></button>
+      </div>
+      <b>Menelusuri wilayah</b>
+      <p>
+        Pilih satu atau beberapa kecamatan. Persempit ke desa atau Satuan
+        Lingkungan Setempat (SLS) bila perlu, lalu tekan Tampilkan di peta.
+        Hasil mengikuti tingkat paling rinci yang dipilih.
+      </p>
+      <b>Mencari titik</b>
+      <p>
+        Masukkan koordinat atau izinkan akses Lokasi saya untuk melihat posisi
+        dan Sub-SLS yang mencakup titik itu. Saat GPS aktif, titik biru bergerak
+        mengikuti Anda. Ketuk titik untuk melihat detail dan lingkaran akurasi.
+        Geser peta untuk menjelajah, lalu tekan tombol bidik untuk mengikuti
+        lagi. Tekan Stop GPS untuk berhenti. Posisi tidak disimpan dalam
+        statistik.
+      </p>
+      <b>Menuju lokasi</b>
+      <p>
+        Ketuk wilayah di peta untuk melihat rinciannya. Rute ke Sub-SLS
+        menggunakan titik perkiraan di dalam batas. Layanan OSRM menerima titik
+        awal dan tujuan saat Anda meminta rute. Google Maps menerima tujuan jika
+        tautannya dibuka.
+      </p>
+      <b>Statistik penggunaan</b>
+      <p>
+        Jika terhubung ke server statistik, aplikasi mencatat pembukaan halaman
+        dan fitur yang digunakan dengan kode acak yang berganti setiap hari.
+        Koordinat dan pilihan wilayah tidak masuk ke statistik.
+      </p>
+      <label
+        ><input type="checkbox" id="optout" /> Jangan catat penggunaan
+        saya</label
+      >
+    </dialog>
+  </body>
 </html>
