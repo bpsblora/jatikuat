@@ -555,6 +555,7 @@ action("drawTheme", "themeStatus", async () => {
     follow(false);
     frame(layer);
   }
+  track("theme");
 });
 
 // A 0.01 degree grid limits expensive point-in-polygon checks to nearby shapes.
@@ -815,6 +816,7 @@ action("runBatch", "batchStatus", async () => {
       " baris dengan titik duplikat",
   );
   $("downloads").hidden = false;
+  track("batch");
   $("downloads").scrollIntoView({ block: "nearest" });
 });
 action("xlsx", "batchStatus", () => download(outputRows, "Hasil-Jatikuat"));
@@ -907,6 +909,7 @@ action("plot", "batchStatus", async () => {
 // Only one map interaction may own clicks at a time.
 let areaMode = false;
 const drawings = [[], []];
+const countedDrawings = new WeakSet();
 const points = () => drawings[Number(areaMode)];
 function beginDraw(kind) {
   drawing = kind;
@@ -953,19 +956,26 @@ function renderMeasure() {
   let summary = enough
     ? length
     : "Tambahkan " + ((areaMode ? 3 : 2) - path.length) + " titik lagi";
+  let valid = enough && meters > 0;
   if (areaMode && enough) {
     const geometry = {
       type: "Polygon",
       coordinates: [line.map((p) => [p.lng, p.lat])],
     };
     const area = surveyGeo.area(geometry);
-    if (!area || surveyGeo.kinks(geometry).features.length)
-      summary = "Periksa bentuk bidang";
+    valid = area > 0 && !surveyGeo.kinks(geometry).features.length;
+    if (!valid) summary = "Periksa bentuk bidang";
     else
       summary =
         area >= 10000
           ? fmt(+(area / 10000).toFixed(3)) + " ha"
           : fmt(+area.toFixed(1)) + " m²";
+  }
+  // Editing or resuming a drawing should not inflate the count.
+  if (!path.length) countedDrawings.delete(path);
+  if (valid && drawing === "measure" && !countedDrawings.has(path)) {
+    countedDrawings.add(path);
+    track("measure");
   }
   if (path.length > 1)
     (areaMode && enough ? L.polygon : L.polyline)(path, {

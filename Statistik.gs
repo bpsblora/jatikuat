@@ -11,6 +11,10 @@ const EVENTS = [
   "layer",
   "route",
   "maps",
+  "theme",
+  "batch",
+  "measure",
+  "geotag",
 ];
 function harian_() {
   const sheet = SpreadsheetApp.openById(BOOK).getSheetByName("Harian");
@@ -58,13 +62,17 @@ function doPost(e) {
     const fresh = !seen.includes(data.id);
     const last = sheet.getLastRow();
     const same = sheet.getRange(last, 1).getDisplayValue() === day;
+    const width = EVENTS.length + 1;
     const counts = same
-      ? sheet.getRange(last, 2, 1, 11).getValues()[0]
-      : Array(11).fill(0);
+      ? sheet
+          .getRange(last, 2, 1, width)
+          .getValues()[0]
+          .map((v) => (v === "" ? 0 : v))
+      : Array(width).fill(0);
     if (!counts.every(Number.isFinite)) return reply("invalid row");
     if (fresh) counts[0]++;
     counts[EVENTS.indexOf(data.event) + 1]++;
-    if (same) sheet.getRange(last, 2, 1, 11).setValues([counts]);
+    if (same) sheet.getRange(last, 2, 1, width).setValues([counts]);
     else sheet.appendRow([day, ...counts]);
     SpreadsheetApp.flush();
     if (fresh) store.setProperty(key, seen + data.id + ",");

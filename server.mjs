@@ -22,6 +22,10 @@ const names = {
   layer: "Jenis peta",
   route: "Rute ditemukan",
   maps: "Klik Google Maps",
+  theme: "Peta tematik",
+  batch: "Koordinat massal",
+  measure: "Ukur jarak dan luas",
+  geotag: "Geotagging ketua RT",
 };
 const keys = Object.keys(names);
 const day = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);

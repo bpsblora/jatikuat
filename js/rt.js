@@ -232,6 +232,7 @@ $("proposal").onsubmit = async (e) => {
       activity: $("activity").value,
       consent: $("consent").checked,
     });
+    track("geotag");
     chosen = null;
     overlays.rt.clearLayers();
     $("proposal").reset();
