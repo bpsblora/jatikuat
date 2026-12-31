@@ -18,11 +18,11 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css?v=wilayah1" />
+    <link rel="stylesheet" href="css/tools.css?v=cetak1" />
     <script defer src="vendor/measure.js"></script>
     <script defer src="js/atlas.js?v=rekon1"></script>
-    <script defer src="js/theme-export.js?v=wilayah1"></script>
-    <script defer src="js/tools.js?v=wilayah1"></script>
+    <script defer src="js/theme-export.js?v=cetak1"></script>
+    <script defer src="js/tools.js?v=cetak1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -170,7 +170,7 @@
               Tampilkan peta tematik
             </button>
             <button class="exportMap" id="saveMap" hidden>
-              Unduh peta PNG
+              Atur &amp; unduh peta
             </button>
             <div role="status" id="themeStatus"></div>
             <button class="textLink" id="unmatched" hidden>
@@ -408,6 +408,36 @@
         </button>
       </section>
     </main>
+    <dialog id="mapExport" aria-labelledby="exportHeading">
+      <div class="heading">
+        <h2 id="exportHeading">Atur &amp; unduh peta</h2>
+        <button id="exportClose" aria-label="Tutup" data-icon="close"></button>
+      </div>
+      <div class="exportLayout">
+        <div id="printPreview" aria-label="Pratinjau peta"></div>
+        <div>
+          <label for="mapTitle">Judul peta</label>
+          <textarea id="mapTitle" rows="3" maxlength="120"></textarea>
+          <button class="textLink" id="resetTitle">
+            Gunakan judul otomatis
+          </button>
+          <b>Label pada peta dan unduhan</b>
+          <label><input id="showNames" type="checkbox" />Nama wilayah</label>
+          <label
+            ><input id="showValues" type="checkbox" />Nilai indikator</label
+          >
+          <p class="micro">
+            Label yang bertumpuk disembunyikan. Perbesar peta untuk melihat
+            lebih banyak label atau persempit cakupan sebelum mengunduh.
+          </p>
+          <div class="pair">
+            <button id="savePng" class="exportMap">PNG</button>
+            <button id="savePdf" class="primary">↓ PDF</button>
+          </div>
+          <div id="exportMsg" role="status"></div>
+        </div>
+      </div>
+    </dialog>
     <dialog id="records">
       <div class="heading">
         <h2>Hasil koordinat</h2>
@@ -466,10 +496,11 @@
       <b>Peralatan</b>
       <p>
         Tematik menjumlahkan muatan Sub-SLS per desa atau kecamatan dan bisa
-        memakai file Anda. Setelah peta tampil, pilih Unduh peta PNG untuk
-        menyimpan seluruh cakupan beserta judul dan legenda. Koordinat memeriksa
-        banyak titik sekaligus. Ukur menghitung jarak dan luas. Ketua RT
-        memerlukan akses petugas.
+        memakai file Anda. Setelah peta tampil, pilih Atur &amp; unduh peta
+        untuk mengubah judul, menampilkan nama atau nilai, dan menyimpan seluruh
+        cakupan beserta judul dan legenda. Koordinat memeriksa banyak titik
+        sekaligus. Ukur menghitung jarak dan luas. Ketua RT memerlukan akses
+        petugas.
       </p>
       <b>Statistik penggunaan</b>
       <p>

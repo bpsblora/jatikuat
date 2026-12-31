@@ -1,63 +1,200 @@
 "use strict";
 
-// Render the selected regions directly. The base tiles, GPS and private RT
-// markers never become part of the exported image.
+let activeTheme = null;
+const labelScreen = document.createElement("canvas");
+labelScreen.className = "themeLabels";
+labelScreen.setAttribute("aria-hidden", "true");
+map.createPane("themeText").append(labelScreen);
+map.getPane("themeText").style.zIndex = "450";
+map.getPane("themeText").style.pointerEvents = "none";
+labelScreen.hidden = true;
+map.on("movestart zoomstart", () => (labelScreen.hidden = true));
+map.on("moveend resize", updateThemeLabels);
+
+function updateThemeLabels() {
+  labelScreen.hidden = true;
+  const m = activeTheme;
+  if (!m || page !== "theme" || !(m.names || m.values)) return;
+  const { x: w, y: h } = map.getSize(),
+    ratio = Math.min(2, window.devicePixelRatio || 1);
+  labelScreen.width = w * ratio;
+  labelScreen.height = h * ratio;
+  labelScreen.style.width = w + "px";
+  labelScreen.style.height = h + "px";
+  L.DomUtil.setPosition(labelScreen, map.containerPointToLayerPoint([0, 0]));
+  const ctx = labelScreen.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const view = map.getBounds();
+  const xOf = (x) =>
+    (w * (x - view.getWest())) / (view.getEast() - view.getWest());
+  const mercator = (y) => Math.asinh(Math.tan((y * Math.PI) / 180));
+  const top = mercator(view.getNorth()),
+    scale = h / (top - mercator(view.getSouth()));
+  const yOf = (y) => (top - mercator(y)) * scale;
+  drawRegionLabels(ctx, m, xOf, yOf, w, h, view);
+  labelScreen.hidden = false;
+}
+
+function resetThemeExport() {
+  activeTheme = null;
+  labelScreen.hidden = true;
+  $("printPreview").replaceChildren();
+}
 function bindThemeDownload(model) {
-  const panel = $("saveMap");
-  const button = panel.cloneNode(true);
+  model.names = model.level < 2 && model.regions.length <= 32;
+  model.values = false;
+  model.defaultTitle =
+    model.indicator +
+    " per " +
+    (model.level < 2 ? model.unit.toLowerCase() : model.unit);
+  model.heading = model.defaultTitle;
+  activeTheme = model;
+  const panel = $("saveMap"),
+    button = panel.cloneNode(true);
   button.removeAttribute("id");
   $("key").append(button);
-  const buttons = [panel, button];
-  for (const b of buttons) {
-    b.disabled = false;
-    b.textContent = "Unduh peta PNG";
-    b.hidden = false;
-    b.onclick = async () => {
-      const current = themeVersion;
-      for (const el of buttons) {
-        el.disabled = true;
-        el.textContent = "Menyiapkan PNG…";
-      }
-      try {
-        await document.fonts.ready;
-        await pause();
-        if (current !== themeVersion) return;
-        const blob = await themeImage(model);
-        if (current !== themeVersion) return;
-        if (!blob) throw Error("PNG");
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download =
-          ["Jatikuat", model.name, model.unit, model.regionName]
-            .map((s) =>
-              s
-                .trim()
-                .replace(/[^\p{L}\p{N}]+/gu, "-")
-                .slice(0, 55),
-            )
-            .join("_") + ".png";
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-      } catch {
-        const msg = "Gagal membuat PNG. Coba lagi atau perkecil cakupan peta.";
-        notice(msg);
-        status("themeStatus", msg, true);
-      } finally {
-        if (current === themeVersion)
-          for (const el of buttons) {
-            el.disabled = false;
-            el.textContent = "Unduh peta PNG";
-          }
-      }
-    };
+  panel.hidden = button.hidden = false;
+  panel.onclick = button.onclick = () => {
+    $("mapTitle").value = model.heading;
+    $("mapTitle").placeholder = model.defaultTitle;
+    $("showNames").checked = model.names;
+    $("showValues").checked = model.values;
+    $("exportMsg").textContent = "";
+    $("mapExport").showModal();
+    renderPreview();
+  };
+  updateThemeLabels();
+}
+let previewTimer;
+function renderPreview() {
+  clearTimeout(previewTimer);
+  const m = activeTheme;
+  if (!m || !$("mapExport").open) return;
+  m.heading = $("mapTitle").value.trim().replace(/\s+/g, " ") || m.defaultTitle;
+  $("printPreview").replaceChildren(themeImage(m));
+}
+$("mapTitle").oninput = () => {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 250);
+};
+$("resetTitle").onclick = () => {
+  $("mapTitle").value = activeTheme.defaultTitle;
+  renderPreview();
+};
+$("showNames").onchange = $("showValues").onchange = () => {
+  activeTheme.names = $("showNames").checked;
+  activeTheme.values = $("showValues").checked;
+  renderPreview();
+  updateThemeLabels();
+};
+$("exportClose").onclick = () => $("mapExport").close();
+$("mapExport").onclose = () => {
+  if (activeTheme)
+    activeTheme.heading =
+      $("mapTitle").value.trim().replace(/\s+/g, " ") ||
+      activeTheme.defaultTitle;
+  clearTimeout(previewTimer);
+  $("printPreview").replaceChildren();
+};
+async function saveTheme(format) {
+  const m = activeTheme;
+  $("savePdf").disabled = $("savePng").disabled = true;
+  $("exportMsg").textContent = "Menyiapkan " + format.toUpperCase() + "…";
+  try {
+    await document.fonts.ready;
+    if (m !== activeTheme || !$("mapExport").open) return;
+    renderPreview();
+    const canvas = $("printPreview").firstChild;
+    const pdf = format === "pdf";
+    let blob = await new Promise((done) =>
+      canvas.toBlob(done, pdf ? "image/jpeg" : "image/png", 0.97),
+    );
+    if (pdf) blob = mapPDF(blob, canvas.width, canvas.height);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download =
+      [
+        "Jatikuat",
+        m.heading,
+        ...(m.heading.includes(m.regionName) ? [] : [m.regionName]),
+      ]
+        .map((s) => s.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60))
+        .join("_") +
+      "." +
+      format;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    $("exportMsg").textContent = "";
+  } catch {
+    $("exportMsg").textContent =
+      "Unduhan gagal. Coba lagi atau perkecil cakupan.";
+  } finally {
+    $("savePdf").disabled = $("savePng").disabled = false;
   }
+}
+$("savePng").onclick = () => saveTheme("png");
+$("savePdf").onclick = () => saveTheme("pdf");
+
+// One A4 page. Only the rendered image is embedded, with no user-supplied PDF syntax.
+function mapPDF(jpeg, width, height) {
+  const [w, h] = width >= height ? [842, 595] : [595, 842];
+  const k = Math.min(w / width, h / height),
+    a = width * k,
+    b = height * k;
+  const draw =
+    "q\n" +
+    [a, 0, 0, b, (w - a) / 2, (h - b) / 2].join(" ") +
+    " cm\n/Map Do\nQ\n";
+  const parts = [],
+    offsets = [];
+  let size = 0;
+  function append(chunk) {
+    parts.push(chunk);
+    size += typeof chunk === "string" ? chunk.length : chunk.size;
+  }
+  function obj(body) {
+    offsets.push(size);
+    append(offsets.length + " 0 obj\n" + body + "\n");
+  }
+  append("%PDF-1.4\n");
+  obj("<< /Type /Catalog /Pages 2 0 R >>\nendobj");
+  obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj");
+  obj(
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " +
+      w +
+      " " +
+      h +
+      "] /Resources << /XObject << /Map 4 0 R >> >> /Contents 5 0 R >>\nendobj",
+  );
+  obj(
+    "<< /Type /XObject /Subtype /Image /Width " +
+      width +
+      " /Height " +
+      height +
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
+      jpeg.size +
+      " >>\nstream",
+  );
+  append(jpeg);
+  append("\nendstream\nendobj\n");
+  obj(
+    "<< /Length " + draw.length + " >>\nstream\n" + draw + "endstream\nendobj",
+  );
+  const start = size;
+  append("xref\n0 6\n0000000000 65535 f \n");
+  for (const off of offsets)
+    append(String(off).padStart(10, "0") + " 00000 n \n");
+  append(
+    "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF\n",
+  );
+  return new Blob(parts, { type: "application/pdf" });
 }
 
 // Find a broad interior strip for each name. Test a few rows above and
 // below the text too, so a label won't straddle a hole or a narrow border.
-function labelAnchor(shape, xOf, yOf, used, width) {
+function labelAnchor(shape, xOf, yOf, used, width, gap, w, h) {
   const rows = new Map();
   const { type, coordinates } = shape.geometry;
   for (const polygon of type === "Polygon" ? [coordinates] : coordinates)
@@ -68,8 +205,8 @@ function labelAnchor(shape, xOf, yOf, used, width) {
           y1 = yOf(a[1]),
           y2 = yOf(b[1]);
         for (
-          let y = Math.ceil(Math.min(y1, y2) / 3) * 3;
-          y < Math.max(y1, y2);
+          let y = Math.max(0, Math.ceil(Math.min(y1, y2) / 3) * 3);
+          y < Math.min(h, Math.max(y1, y2));
           y += 3
         ) {
           const x = xOf(a[0] + ((b[0] - a[0]) * (y - y1)) / (y2 - y1));
@@ -83,14 +220,16 @@ function labelAnchor(shape, xOf, yOf, used, width) {
     score = 0;
   for (const [y, xs] of rows)
     for (let j = 1; j < xs.length; j += 2) {
-      const x = (xs[j] + xs[j - 1]) / 2;
+      const x = (Math.min(w, xs[j]) + Math.max(0, xs[j - 1])) / 2;
+      if (x < width || x > w - width || y < gap / 2 || y > h - gap / 2)
+        continue;
       if (
         used.some(
-          (b) => Math.abs(b.x - x) < width + b.w && Math.abs(b.y - y) < 19,
+          (b) => Math.abs(b.x - x) < width + b.w && Math.abs(b.y - y) < gap,
         )
       )
         continue;
-      let room = xs[j] - x;
+      let room = Math.min(xs[j] - x, x - xs[j - 1]);
       for (const dy of [-15, -9, -3, 3, 9, 15]) {
         const strip = rows.get(y + dy) || [];
         const k = strip.findIndex((end) => end > x);
@@ -100,7 +239,7 @@ function labelAnchor(shape, xOf, yOf, used, width) {
       }
       if (room > score) {
         score = room;
-        best = { x, y, w: width };
+        best = { x, y, w: width, room };
       }
     }
   return best;
@@ -136,7 +275,7 @@ function plotTheme(ctx, model, bottom) {
   );
   const xOf = (x) => 435 + (x - cx) * factor * stretch;
   const yOf = (y) => (bottom + 135) / 2 - (y - cy) * factor;
-  const labels = [];
+
   ctx.lineJoin = "round";
   ctx.lineWidth =
     regions.length > 1000 ? 0.37 : regions.length > 100 ? 0.78 : 1.25;
@@ -155,30 +294,8 @@ function plotTheme(ctx, model, bottom) {
       ctx.fill("evenodd");
       ctx.stroke();
     }
-    if (level < 2 && regions.length <= 32) {
-      const f = shapes[0],
-        p = f.properties;
-      labels.push({ name: title(p.nmdesa || p.nmkec), shape: f });
-    }
   }
-  ctx.save();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "700 " + (level === 0 ? 14 : 12) + "px Jakarta, sans-serif";
-  ctx.strokeStyle = "#ffffffed";
-  ctx.lineWidth = 3.5;
-  ctx.fillStyle = "#202c34";
-  const used = [];
-  for (const { name, shape } of labels) {
-    const w = ctx.measureText(name).width / 2 + 5;
-    const anchor = labelAnchor(shape, xOf, yOf, used, w);
-    if (!anchor) continue;
-    const { x, y } = anchor;
-    ctx.strokeText(name, x, y);
-    ctx.fillText(name, x, y);
-    used.push({ x, y, w });
-  }
-  ctx.restore();
+  drawRegionLabels(ctx, model, xOf, yOf, 840, bottom);
 
   // Ground distance per degree at the scale of this export, independent of zoom.
   const meters = 111195 / factor;
@@ -203,13 +320,59 @@ function plotTheme(ctx, model, bottom) {
   ctx.textAlign = "left";
 }
 
+function drawRegionLabels(ctx, m, xOf, yOf, w, h, view) {
+  if (!m.names && !m.values) return;
+  const used = [];
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const size = m.level === 0 ? 14 : 12;
+  ctx.font = "700 " + size + "px Jakarta, sans-serif";
+  ctx.strokeStyle = "#fffffff5";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 3.5;
+  for (const r of m.regions) {
+    if (view && !view.intersects(r.bounds)) continue;
+    const f = r.shapes[0],
+      p = f.properties;
+    const lines = [];
+    if (m.names) lines.push(p.nmsls || title(p.nmdesa || p.nmkec));
+    if (m.values)
+      lines.push(
+        !r.value
+          ? "Tanpa data"
+          : m.scale === "ratio"
+            ? fmt(decimal(r.value))
+            : r.value,
+      );
+    const width =
+      Math.min(180, Math.max(...lines.map((s) => ctx.measureText(s).width))) /
+        2 +
+      5;
+    const gap = lines.length === 2 ? 36 : 19;
+    const anchor = labelAnchor(f, xOf, yOf, used, width, gap, w, h);
+    // Avoid placing a label over several tiny neighbouring regions.
+    if (
+      !anchor ||
+      (m.regions.length > 100 && anchor.room < Math.min(width * 0.45, 14))
+    )
+      continue;
+    used.push(anchor);
+    lines.forEach((s, i) => {
+      const y = anchor.y + (i - (lines.length - 1) / 2) * (size + 2);
+      ctx.fillStyle = i ? "#731616" : "#142a32";
+      ctx.strokeText(s, anchor.x, y, 180);
+      ctx.fillText(s, anchor.x, y, 180);
+    });
+  }
+  ctx.restore();
+}
+
 function themeImage(model) {
   const {
     name,
     classes,
     scale,
-    unit,
-    indicator,
     custom,
     coverage,
     total,
@@ -275,8 +438,16 @@ function themeImage(model) {
   if (logo.naturalWidth) ctx.drawImage(logo, 44, 33, 34, 34);
   text("Jatikuat", 85, 58, 20, 800, teal);
   text("PETA TEMATIK", 1152, 57, 14, 800, teal, "right");
-  const levelName = model.level < 2 ? unit.toLowerCase() : unit;
-  text(indicator + " per " + levelName, 45, 106, 34, 800);
+  font(34, 800);
+  const heading = model.heading;
+  if (ctx.measureText(heading).width <= 1100) text(heading, 45, 106, 34, 800);
+  else {
+    const mid = Math.ceil(heading.length / 2);
+    const split = heading.lastIndexOf(" ", mid);
+    const cut = split > mid / 2 ? split : mid;
+    text(heading.slice(0, cut), 45, 88, 23, 800);
+    text(heading.slice(cut).trim(), 45, 114, 23, 800);
+  }
   text(
     regionName + (custom ? "" : "  ·  Semester 1 2025"),
     47,
@@ -348,5 +519,5 @@ function themeImage(model) {
     muted,
   );
   text("BPS Kabupaten Blora", 1152, bottom + 39, 14, 700, teal, "right");
-  return new Promise((resolve) => sheet.toBlob(resolve, "image/png"));
+  return sheet;
 }

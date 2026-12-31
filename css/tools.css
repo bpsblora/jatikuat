@@ -218,6 +218,87 @@ input::file-selector-button {
   content: "↓";
   font-size: 17px;
 }
+#mapExport {
+  width: min(960px, 95vw);
+  max-height: 94dvh;
+}
+.exportLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 278px;
+  gap: 22px;
+}
+#printPreview {
+  background: #edf3f2;
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+#printPreview canvas {
+  width: 100%;
+  max-height: 64dvh;
+  object-fit: contain;
+}
+#mapTitle {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #aec4c3;
+  border-radius: 10px;
+  width: 100%;
+  padding: 10px;
+  resize: vertical;
+}
+#mapExport label {
+  padding: 0;
+  min-height: 38px;
+}
+#mapExport label[for],
+#mapExport b {
+  font-size: 14px;
+  font-weight: 700;
+}
+#mapExport b {
+  display: block;
+  margin: 8px 0;
+}
+#mapExport .pair {
+  margin-bottom: 0;
+}
+#exportMsg {
+  color: #913518;
+  font-size: 13px;
+}
+.themeLabels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+@media (max-width: 740px) {
+  #mapExport {
+    padding: 14px;
+  }
+  .exportLayout {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #printPreview canvas {
+    max-height: 26dvh;
+  }
+  #printPreview {
+    padding: 6px;
+  }
+  #mapExport .heading {
+    margin: 0 0 6px;
+  }
+  #mapTitle {
+    height: 62px;
+  }
+  #mapExport .textLink {
+    min-height: 34px;
+  }
+}
 #key .exportMap {
   min-height: 40px;
   margin-top: 6px;

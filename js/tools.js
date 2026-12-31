@@ -98,6 +98,7 @@ function switchPage(next) {
     }
   }
   document.body.dataset.page = page;
+  updateThemeLabels();
   updateLook(page);
   for (const el of document.querySelectorAll("nav button")) {
     if (el.dataset.page === page) el.setAttribute("aria-current", "page");
@@ -244,6 +245,7 @@ let customTheme = false,
   issues = [],
   themeVersion = 0;
 function clearTheme() {
+  resetThemeExport();
   themeVersion++;
   overlays.theme.clearLayers();
   $("key").replaceChildren();
@@ -603,7 +605,6 @@ action("drawTheme", "themeStatus", async () => {
       totalSub += p.totalSub;
       present += p.present[metric.key] ?? 0;
     }
-    regions.push({ shapes, color: item.color });
     const geoLayer = L.geoJSON(shapes, {
       renderer,
       style: {
@@ -627,7 +628,9 @@ action("drawTheme", "themeStatus", async () => {
         return content;
       }, popup)
       .addTo(layer);
-    if (value) matchedBounds.extend(geoLayer.getBounds());
+    const bounds = geoLayer.getBounds();
+    regions.push({ shapes, color: item.color, value, bounds });
+    if (value) matchedBounds.extend(bounds);
     if (++n % 500 === 0) {
       await pause();
       if (current !== themeVersion) return;
