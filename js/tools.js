@@ -659,7 +659,7 @@ action("drawTheme", "themeStatus", async () => {
     });
     if (village)
       geoLayer
-        .on("click", () => showVillage(p, key, profiles[code]))
+        .on("click", () => showVillage(p, key, profiles[code], regions))
         .addTo(layer);
     else
       geoLayer

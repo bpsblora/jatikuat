@@ -253,8 +253,7 @@ function labelAnchor(shape, xOf, yOf, used, width, gap, w, h) {
 
 // Local equirectangular projection with the parallel of true scale through
 // the middle of the selected area. Coordinates on the canvas are in CSS px.
-function plotTheme(ctx, model, bottom) {
-  const { regions, level } = model;
+function drawBoundaries(ctx, regions, cxPixel, cyPixel, width, height) {
   let west = Infinity,
     east = -Infinity,
     south = Infinity,
@@ -276,17 +275,14 @@ function plotTheme(ctx, model, bottom) {
     cy = (north + south) / 2;
   const stretch = Math.cos((cy * Math.PI) / 180);
   const factor = Math.min(
-    760 / ((east - west) * stretch),
-    (bottom - 245) / (north - south),
+    width / ((east - west) * stretch),
+    height / (north - south),
   );
-  const xOf = (x) => 435 + (x - cx) * factor * stretch;
-  const yOf = (y) => (bottom + 135) / 2 - (y - cy) * factor;
+  const xOf = (x) => cxPixel + (x - cx) * factor * stretch;
+  const yOf = (y) => cyPixel - (y - cy) * factor;
 
   ctx.lineJoin = "round";
-  ctx.lineWidth =
-    regions.length > 1000 ? 0.37 : regions.length > 100 ? 0.78 : 1.25;
-  ctx.strokeStyle = regions.length > 1000 ? "#57392b9c" : "#473c37";
-  for (const { shapes, color } of regions) {
+  for (const { shapes, color, outline } of regions) {
     ctx.fillStyle = color;
     for (const shape of shapes) {
       ctx.beginPath();
@@ -298,9 +294,26 @@ function plotTheme(ctx, model, bottom) {
           ctx.closePath();
         }
       ctx.fill("evenodd");
+      if (outline) ctx.strokeStyle = outline;
       ctx.stroke();
     }
   }
+  return { xOf, yOf, factor };
+}
+function plotTheme(ctx, model, bottom) {
+  const { regions } = model;
+  ctx.lineJoin = "round";
+  ctx.lineWidth =
+    regions.length > 1000 ? 0.37 : regions.length > 100 ? 0.78 : 1.25;
+  ctx.strokeStyle = regions.length > 1000 ? "#57392b9c" : "#473c37";
+  const { xOf, yOf, factor } = drawBoundaries(
+    ctx,
+    regions,
+    435,
+    (bottom + 135) / 2,
+    760,
+    bottom - 245,
+  );
   drawRegionLabels(ctx, model, xOf, yOf, 840, bottom);
 
   // Ground distance per degree at the scale of this export, independent of zoom.

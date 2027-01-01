@@ -785,3 +785,42 @@ body.drawing #panel.open {
     center / calc(100% - 36px) 13px no-repeat;
   text-align: right;
 }
+
+.profileLocation {
+  display: grid;
+  grid-template-columns: 51% 1fr;
+  align-items: center;
+  gap: 8px;
+  background: #f4f8f8;
+  border-radius: 12px;
+  margin: 12px 0 0;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#locatorMap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.profileLocation figcaption {
+  overflow-wrap: anywhere;
+}
+.profileLocation span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+.profileLocation span::before {
+  content: "";
+  flex: 0 0 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #f59b32;
+  border: 1px solid #923f08;
+}
+#locatorOthers::before {
+  background: #c6e2db;
+  border-color: #56847d;
+}

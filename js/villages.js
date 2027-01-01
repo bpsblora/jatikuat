@@ -37,7 +37,60 @@ for (const d of Object.values(districtData)) {
   d.ratio = (100 * d.male) / d.female;
 }
 
-function showVillage(p, key, d) {
+function profileLocator(p, district, regions) {
+  const field = district ? "idkec" : "iddesa";
+  const parent = district ? "Kabupaten Blora" : "Kecamatan " + title(p.nmkec);
+  const name = title(district ? p.nmkec : p.nmdesa);
+  const neighbours = [];
+  let selected;
+  for (const { shapes, bounds } of regions) {
+    const area = shapes[0].properties;
+    if (!district && area.idkec !== p.idkec) continue;
+    if (area[field] === p[field])
+      selected = { shapes, bounds, color: "#f59b32", outline: "#923f08" };
+    else neighbours.push({ shapes, color: "#c6e2db", outline: "#56847d" });
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 880;
+  canvas.height = 760;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Posisi " + name + " di " + parent);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(4, 4);
+  ctx.lineWidth = 0.9;
+  // Paint the selected area last so its boundary remains visible.
+  const { xOf, yOf } = drawBoundaries(
+    ctx,
+    [...neighbours, selected],
+    110,
+    95,
+    190,
+    166,
+  );
+  const b = selected.bounds;
+  if (
+    Math.max(
+      xOf(b.getEast()) - xOf(b.getWest()),
+      yOf(b.getSouth()) - yOf(b.getNorth()),
+    ) < 13
+  ) {
+    const center = b.getCenter();
+    ctx.beginPath();
+    ctx.arc(xOf(center.lng), yOf(center.lat), 9, 0, Math.PI * 2);
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+  $("locatorMap").replaceChildren(canvas);
+  $("locatorTitle").textContent = "Posisi di " + parent;
+  $("locatorName").textContent = name;
+  $("locatorOthers").textContent = district
+    ? "Kecamatan lain"
+    : "Desa/kelurahan lain";
+  return { canvas, parent };
+}
+
+function showVillage(p, key, d, regions) {
+  const locator = profileLocator(p, Boolean(d.count), regions);
   const dialog = $("villageInfo");
   $("profileLevel").textContent = d.count
     ? "Potensi kecamatan"
@@ -79,6 +132,7 @@ function showVillage(p, key, d) {
       $("villageName").textContent,
       $("villageDistrict").textContent,
       d.count ? p.idkec : p.iddesa,
+      locator,
     );
   dialog.showModal();
   dialog.scrollTop = 0;
@@ -88,7 +142,7 @@ function ageLabel(i) {
   return i === 15 ? ">75" : i * 5 + "–" + (i * 5 + 4);
 }
 
-async function saveProfile(d, name, description, code) {
+async function saveProfile(d, name, description, code, locator) {
   const button = $("profilePdf"),
     message = $("profileMessage");
   button.disabled = true;
@@ -140,14 +194,28 @@ async function saveProfile(d, name, description, code) {
     );
     text(name, 44, 112, 36, 800);
     text(description + "  ·  Kabupaten Blora", 44, 143, 17, 600, muted);
+    rect(524, 170, 232, 238, "#f4f8f8");
+    text(locator.parent, 640, 194, 15, 800, ink, "center", 218);
+    ctx.drawImage(locator.canvas, 530, 196, 220, 190);
+    rect(540, 385, 12, 12, "#f59b32");
+    text(name, 560, 396, 14, 700, ink, "left", 186);
     Object.entries(villageMetrics).forEach(([field, label], i) => {
-      const x = 44 + (i % 3) * 240,
+      const x = 44 + (i % 3) * 160,
         y = 170 + Math.floor(i / 3) * 82;
-      rect(x, y, 232, 74, i === 0 ? green : "#edf5f3");
-      text(label, x + 14, y + 25, 14, 600, i === 0 ? "white" : muted);
+      rect(x, y, 152, 74, i === 0 ? green : "#edf5f3");
+      text(
+        label,
+        x + 9,
+        y + 25,
+        13,
+        600,
+        i === 0 ? "white" : muted,
+        "left",
+        134,
+      );
       text(
         fmt(villageNumber(d[field])),
-        x + 14,
+        x + 9,
         y + 57,
         24,
         800,
