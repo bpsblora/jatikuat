@@ -17,12 +17,35 @@ const villageNumber = (n) => Number(n.toFixed(2));
 for (const [key, name] of Object.entries(villageMetrics))
   $("villageMetric").add(new Option(name, key));
 
-function showVillage(p, key) {
-  const d = villageData[p.iddesa],
-    dialog = $("villageInfo");
-  $("villageName").textContent = title(p.nmdesa);
-  $("villageDistrict").textContent =
-    "Kec. " + title(p.nmkec) + " · " + p.iddesa;
+// The first seven digits of each village code identify its district.
+const districtData = {};
+for (const [code, village] of Object.entries(villageData)) {
+  const district = (districtData[code.slice(0, 7)] ??= {
+    count: 0,
+    ages: village.ages.map(() => [0, 0]),
+  });
+  district.count++;
+  for (const field of ["male", "female", "total", "family", "area", "rt", "rw"])
+    district[field] = (district[field] ?? 0) + village[field];
+  village.ages.forEach(([male, female], i) => {
+    district.ages[i][0] += male;
+    district.ages[i][1] += female;
+  });
+}
+for (const d of Object.values(districtData)) {
+  d.density = d.total / d.area;
+  d.ratio = (100 * d.male) / d.female;
+}
+
+function showVillage(p, key, d) {
+  const dialog = $("villageInfo");
+  $("profileLevel").textContent = d.count
+    ? "Potensi kecamatan"
+    : "Potensi desa / kelurahan";
+  $("villageName").textContent = title(d.count ? p.nmkec : p.nmdesa);
+  $("villageDistrict").textContent = d.count
+    ? d.count + " desa/kelurahan · " + p.idkec
+    : "Kec. " + title(p.nmkec) + " · " + p.iddesa;
   const stats = $("villageStats");
   stats.replaceChildren();
   for (const [field, label] of Object.entries(villageMetrics)) {

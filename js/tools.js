@@ -262,7 +262,8 @@ function sourceMode(custom, village = false) {
   $("village").ariaPressed = String(village);
   $("villageForm").hidden = $("villageSource").hidden = !village;
   $("loadForm").hidden = $("loadSource").hidden = village;
-  $("kecScope").hidden = !village && $("loadLevel").value === "0";
+  $("kecScope").hidden =
+    $(village ? "villageLevel" : "loadLevel").value === "0";
   $("desaScope").hidden = village || $("loadLevel").value !== "2";
   if (!custom && !village) $("loadLevel").onchange();
   customTheme = custom;
@@ -319,6 +320,9 @@ load(0)
       true,
     ),
   );
+$("villageLevel").onchange = () => {
+  $("kecScope").hidden = $("villageLevel").value === "0";
+};
 $("loadLevel").onchange = () => {
   const level = +$("loadLevel").value;
   $("kecScope").hidden = level === 0;
@@ -537,12 +541,13 @@ action("drawTheme", "themeStatus", async () => {
   const current = themeVersion;
   const village = villageMode;
   const level = village
-      ? 1
+      ? +$("villageLevel").value
       : customTheme
         ? +$("level").value
         : +$("loadLevel").value,
     field = codeFields[level],
     scale = customTheme ? $("scale").value : "ratio";
+  const profiles = level === 0 ? districtData : villageData;
   const key = $("villageMetric").value;
   const metric = village
     ? { key, title: villageMetrics[key], description: villageMetrics[key] }
@@ -553,7 +558,7 @@ action("drawTheme", "themeStatus", async () => {
   const mode = customTheme;
   status("themeStatus", "Menyiapkan peta…");
   const features = await (village
-    ? load(1)
+    ? load(level)
     : mode
       ? levelData(level)
       : loadMapFeatures(level));
@@ -574,7 +579,7 @@ action("drawTheme", "themeStatus", async () => {
     if (area && !id.startsWith(area)) continue;
     if (!scope.has(id)) scope.set(id, []);
     scope.get(id).push(f);
-    if (village) values.set(id, String(villageNumber(villageData[id][key])));
+    if (village) values.set(id, String(villageNumber(profiles[id][key])));
     else if (!customTheme) values.set(id, clean(f.properties[metric.key]));
   }
   if (customTheme) {
@@ -639,7 +644,10 @@ action("drawTheme", "themeStatus", async () => {
         fillColor: item.color,
       },
     });
-    if (village) geoLayer.on("click", () => showVillage(p, key)).addTo(layer);
+    if (village)
+      geoLayer
+        .on("click", () => showVillage(p, key, profiles[code]))
+        .addTo(layer);
     else
       geoLayer
         .bindPopup(() => {
@@ -681,10 +689,7 @@ action("drawTheme", "themeStatus", async () => {
       : village
         ? fmt(
             villageNumber(
-              [...scope.keys()].reduce(
-                (sum, id) => sum + villageData[id][key],
-                0,
-              ),
+              [...scope.keys()].reduce((sum, id) => sum + profiles[id][key], 0),
             ),
           )
         : fmt(valid.reduce((sum, v) => sum + Number(v), 0));

@@ -23,8 +23,8 @@
     <script defer src="js/atlas.js?v=rekon1"></script>
     <script defer src="js/theme-export.js?v=desa1"></script>
     <script defer src="js/villages-2025.js?v=desa1"></script>
-    <script defer src="js/villages.js?v=desa1"></script>
-    <script defer src="js/tools.js?v=desa1"></script>
+    <script defer src="js/villages.js?v=kec1"></script>
+    <script defer src="js/tools.js?v=kec1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -77,10 +77,15 @@
             </div>
             <div id="builtinForm">
               <div id="villageForm" hidden>
-                <label for="villageMetric">Indikator desa / kelurahan</label>
+                <label for="villageLevel">Tingkat wilayah</label>
+                <select id="villageLevel">
+                  <option value="0">Kecamatan</option>
+                  <option value="1" selected>Desa / kelurahan</option>
+                </select>
+                <label for="villageMetric">Indikator</label>
                 <select id="villageMetric"></select>
                 <p class="micro">
-                  Ketuk desa pada peta untuk melihat profil dan piramida
+                  Ketuk wilayah pada peta untuk melihat profil dan piramida
                   penduduk.
                 </p>
               </div>
@@ -537,12 +542,12 @@
     <dialog id="villageInfo" aria-labelledby="villageName">
       <div class="villageTop">
         <div>
-          <small>Potensi desa / kelurahan</small>
+          <small id="profileLevel">Potensi desa / kelurahan</small>
           <h2 id="villageName"></h2>
           <span id="villageDistrict"></span>
         </div>
         <form method="dialog">
-          <button aria-label="Tutup profil desa">Tutup</button>
+          <button aria-label="Tutup profil wilayah">Tutup</button>
         </form>
       </div>
       <dl id="villageStats"></dl>
@@ -555,8 +560,8 @@
         dari Dukcapil 2025.
       </p>
       <p>
-        RT dan RW dihitung dari pasangan RT–RW dan nomor RW unik pada nama SLS
-        Wilkerstat SE2026 BPS.
+        RT dan RW dihitung per desa dari pasangan RT–RW dan nomor RW unik pada
+        nama SLS Wilkerstat SE2026 BPS.
       </p>
     </dialog>
   </body>
