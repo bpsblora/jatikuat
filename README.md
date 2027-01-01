@@ -86,3 +86,15 @@ Jalankan `node scripts/import-sls.mjs` dengan sumber lokal `js/peta/3316 EDIT RE
 Dengan Node 24+, jalankan `node server.mjs --init-rt` sekali lalu `node server.mjs`. Buka `http://127.0.0.1:4173/?rt=local`. Baca kode uji dari `akses-rt.json` di direktori privat JATI_DATA di luar repo. Mode ini memakai SQLite lokal dan tidak menyinkronkan data dengan Google Sheets. Tanpa parameter tersebut, localhost juga menggunakan layanan RT daring.
 
 Pustaka tambahan di vendor adalah ExcelJS dan Papa Parse untuk berkas serta Turf area dan kinks untuk pengukuran.
+
+## Pencarian tempat
+
+Buka Beranda → Tempat. Nama, kategori dan wilayah dicari di browser. Kata pencarian tidak dikirim ke penyedia pencarian atau statistik. Penentuan wilayah memakai koordinat titik dan batas Sub-SLS yang sama dengan menu Koordinat. Titik patokan batas dapat berbeda dari lokasi pintu masuk. Nama yang sama dalam radius sekitar 50 m disatukan, dengan prioritas titik OpenStreetMap.
+
+- [Indeks OpenStreetMap](js/places-osm.js) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), tersedia di bawah [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Objek area memakai titik tengah kotak pembatas dari Overpass.
+- [Patokan Wilkerstat](js/places-bps.js) dipilih dari nama fasilitas umum di arsip lokal. Hanya nama, koordinat dan jenis patokan yang digunakan.
+- Untuk memperbarui indeks, simpan ekspor JSON Overpass berikut di luar repo, lalu jalankan `node scripts/import-places.mjs path/ke/export.json` dari direktori proyek dan ubah versi kedua berkas data di index.html. Tidak ada permintaan Overpass saat aplikasi dipakai.
+
+```
+[out:json][timeout:55][bbox:-7.44,111.00,-6.79,111.65];nwr["name"][~"^(amenity|tourism|shop|office|railway|leisure|healthcare|historic|public_transport|man_made|building|natural|place)$"~"."];out center;
+```

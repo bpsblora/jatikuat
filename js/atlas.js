@@ -125,18 +125,29 @@ document.addEventListener("keydown", (e) => {
   } else if (!$("mapOptions").hidden) toggleStyles(false);
   else collapse();
 });
-function mode(coords) {
-  $("areas").ariaPressed = String(!coords);
-  $("points").ariaPressed = String(coords);
-  $("region").hidden = coords;
-  $("coordinate").hidden = !coords;
-  if (!$("home").hidden)
-    $("panel").querySelector("h1").textContent = coords
-      ? "Cari koordinat"
+function homeHeading() {
+  return !$("coordinate").hidden
+    ? "Cari koordinat"
+    : !$("placeForm").hidden
+      ? "Cari tempat"
       : "Cari wilayah";
 }
-$("areas").onclick = () => mode(false);
-$("points").onclick = () => mode(true);
+function mode(active) {
+  for (const [button, form] of [
+    ["areas", "region"],
+    ["points", "coordinate"],
+    ["places", "placeForm"],
+  ]) {
+    $(button).ariaPressed = String(active === button);
+    $(form).hidden = active !== button;
+  }
+  if (!$("home").hidden) {
+    $("panel").querySelector("h1").textContent = homeHeading();
+    $("openPanel").innerHTML = icon("search") + homeHeading();
+  }
+}
+$("areas").onclick = () => mode("areas");
+$("points").onclick = () => mode("points");
 
 const names = ["Kecamatan", "Desa / kelurahan", "SLS / Sub-SLS"];
 const keys = ["idkec", "iddesa", "idsubsls"];
@@ -407,7 +418,7 @@ new ResizeObserver(() => {
   map.invalidateSize();
   if (!$("home").hidden && labels.getLayers().length && !following) fit();
 }).observe($("map"));
-function info(p, point, extra = "") {
+function info(p, point, extra = "", codes = false) {
   const el = document.createElement("div");
   const heading = document.createElement("b");
   heading.textContent = p
@@ -419,12 +430,19 @@ function info(p, point, extra = "") {
       [
         p.nmsls && title(p.nmdesa),
         p.nmdesa && "Kec. " + title(p.nmkec),
-        p.idsubsls || p.iddesa || p.idkec,
+        codes ? "" : p.idsubsls || p.iddesa || p.idkec,
       ]
         .filter(Boolean)
         .join(" · "),
     );
   }
+  if (codes && p)
+    el.append(
+      document.createElement("br"),
+      "SLS " + p.idsls,
+      document.createElement("br"),
+      "Sub-SLS " + p.idsubsls,
+    );
   if (extra) el.append(document.createElement("br"), extra);
   if (point) {
     const btn = document.createElement("button");
@@ -598,7 +616,9 @@ async function reset() {
   update();
   $("coords").value = "";
   $("error").textContent = "";
-  mode(false);
+  mode("areas");
+  $("placeForm").reset();
+  $("placeResults").replaceChildren();
   notice("Memuat peta Blora…", 0);
   try {
     const features = await load(0);
@@ -620,7 +640,7 @@ $("region").onsubmit = (e) => {
   show([...selected[i].values()], i);
   track(["district", "village", "sls"][i]);
 };
-async function pinpoint(point) {
+async function pinpoint(point, place = null) {
   clearMap();
   const current = version;
   collapse();
@@ -629,15 +649,35 @@ async function pinpoint(point) {
   const marker = L.marker(point).addTo(results);
   const detail = point.map((n) => n.toFixed(6)).join(", ");
   marker.bindPopup(detail, popup).openPopup();
-  track("coordinate");
+  if (!place) track("coordinate");
   notice("Mencari batas Sub-SLS…", 0);
   try {
-    const data = await load(2);
+    const index = await boundaries();
     if (current !== version) return;
-    const f = data.find((item) => geo.inside([point[1], point[0]], item));
+    const matches = index.lookup(...point);
+    const f = matches[0];
     notice("");
-    if (f) show([f], 2);
-    marker.setPopupContent(info(f?.properties, point, detail)).openPopup();
+    if (f) show(matches, 2);
+    const content = info(f?.properties, point, detail, Boolean(place));
+    if (place) {
+      const heading = document.createElement("b");
+      heading.textContent = place.name;
+      const source = document.createElement("span");
+      source.className = "placeSource";
+      source.textContent = place.source;
+      content.prepend(heading, source);
+    }
+    if (matches.length > 1) {
+      const warning = document.createElement("div");
+      warning.textContent =
+        "Titik juga masuk " +
+        matches
+          .slice(1)
+          .map(({ properties: p }) => p.nmsls + " · " + p.idsubsls)
+          .join(", ");
+      content.insertBefore(warning, content.querySelector("button"));
+    }
+    marker.setPopupContent(content).openPopup();
     if (f) track("match");
   } catch (e) {
     if (current === version)

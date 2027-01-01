@@ -108,13 +108,13 @@ function switchPage(next) {
   $("extras").hidden = page === "home";
   $("reset").hidden = page !== "home";
   $("panel").querySelector("h1").textContent =
-    page === "home" && !$("coordinate").hidden ? "Cari koordinat" : pages[page];
+    page === "home" ? homeHeading() : pages[page];
   $("openPanel").innerHTML =
     icon(
       page === "home"
         ? "search"
         : document.querySelector("nav [aria-current]").dataset.icon,
-    ) + pages[page];
+    ) + (page === "home" ? homeHeading() : pages[page]);
   $("panel").scrollTop = 0;
 }
 document.querySelectorAll("nav button").forEach(
