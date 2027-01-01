@@ -11,7 +11,10 @@ const dataFile = (path) =>
       .trim()
       .replace(/;$/, ""),
   );
-const input = process.argv[2];
+const sync = process.argv[2] === "--sync";
+const input = sync
+  ? "https://docs.google.com/spreadsheets/d/15hhD7aCLNpBCxsQktIRvDeUkGnH4PoZG1hJNT0swiaI/edit"
+  : process.argv[2];
 if (!input) throw Error("Berikan path CSV atau URL Google Sheets.");
 let csv;
 if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
@@ -20,9 +23,18 @@ if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
   const r = await fetch(
     "https://docs.google.com/spreadsheets/d/" +
       id +
-      "/gviz/tq?tqx=out:csv&sheet=Sheet1&headers=1&tq=select%20N%2CR%2CS",
+      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&tq=select%20A%2CB%2CC",
+    { signal: AbortSignal.timeout(60000) },
   );
+  if (sync && [401, 403].includes(r.status)) {
+    console.warn(
+      "::warning::Sheet Landmark belum bisa dibaca tanpa login. Indeks lama dipertahankan.",
+    );
+    process.exit(0);
+  }
   if (!r.ok) throw Error("Sheet tidak dapat dibaca");
+  if (!r.headers.get("content-type")?.includes("csv"))
+    throw Error("Bukan CSV. Periksa akses baca Sheet.");
   csv = await r.text();
 } else csv = read(input);
 const { data, errors } = Papa.parse(csv, {
@@ -125,4 +137,13 @@ console.log({
   excluded,
   regions: Object.keys(regions).length,
 });
+if (sync) {
+  const old = JSON.parse(read("js/search.json")).places.filter(
+    (row) => row[4] === 0,
+  ).length;
+  if (independent < old * 0.9)
+    throw Error(
+      "Jumlah tempat turun lebih dari 10%. Periksa isi Sheet sebelum menerbitkan.",
+    );
+}
 writeFileSync("js/search.json", JSON.stringify({ regions, places }));

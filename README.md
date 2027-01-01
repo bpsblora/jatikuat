@@ -93,8 +93,12 @@ Gunakan satu kotak untuk nama tempat, nama wilayah, kode BPS, RT/RW atau koordin
 
 ### Memperbarui tempat
 
-1. Gunakan data tempat yang Anda kumpulkan mandiri dan boleh disebarluaskan. Bersihkan nama pribadi, lokasi rumah pribadi dan atribut sensitif sebelum mengimpor. Pemeriksaan otomatis hanya penyaring awal.
-2. Dari folder proyek, jalankan `node scripts/import-places.mjs "URL_GOOGLE_SHEETS"` dengan URL lembar yang bisa dibaca tanpa login. Skrip mengambil kolom N, R, S pada Sheet1. Untuk sumber privat, simpan CSV di luar repo lalu jalankan `node scripts/import-places.mjs "lokasi/file.csv"`. Nama kolom wajib adalah `namaAsli`, `latitude`, `longitude`.
-3. Periksa ringkasan dan isi `js/search.json`. Jalankan kembali skrip ini juga setelah memperbarui batas. Untuk pembaruan data saja, commit dan push hanya `js/search.json` ke main. GitHub Pages menyajikan indeks statis, sehingga perubahan Sheet tidak langsung tampil. Muat ulang setelah publikasi.
+Sumber awal data mandiri adalah ZIP SATRIA yang disaring untuk publikasi. Perubahan berikutnya dibaca dari tab **Landmark** pada spreadsheet **Jatikuat – Landmark Blora**. Pertahankan judul kolom A–C di baris 1. Isi `namaAsli`, `latitude` (lintang), dan `longitude` (bujur), misalnya -6.9697 dan 111.4189. Isikan hanya tempat umum yang boleh dipublikasikan. Gunakan titik sebagai pemisah desimal.
+
+[Sinkronisasi landmark](https://github.com/bpsblora/jatikuat/actions/workflows/landmark.yml) dijadwalkan tiap 15 menit. Waktu eksekusi dan penerbitan dapat tertunda. GitHub harus dapat membaca Sheet tanpa login. Berikan akses pembaca saja melalui tautan dan batasi hak edit pada pengelola. Semua tab di file yang dibagikan dapat dibaca publik. Jangan menambahkan data privat. File sumber lama tidak digunakan.
+
+GitHub Actions menyusun ulang `js/search.json` dan hanya melakukan commit jika isinya berubah. Setelah push, workflow meminta GitHub Pages menerbitkan perubahan. Bila sumber privat, kosong, rusak atau jumlah tempat valid turun lebih dari 10% dalam sekali pembaruan, indeks yang telah tayang dipertahankan. Periksa log Actions jika terjadi masalah. GitHub dapat menonaktifkan jadwal setelah 60 hari tanpa aktivitas repositori publik. Buka workflow lalu pilih **Enable workflow** jika diperlukan.
+
+Untuk pemeriksaan lokal, jalankan `node scripts/import-places.mjs --sync` atau `node scripts/import-places.mjs "lokasi/file.csv"` dari folder proyek. Gunakan CSV di luar repositori.
 
 Indeks menggabungkan data mandiri dengan patokan Wilkerstat BPS. Kode wilayah dihitung dari posisi terhadap batas Sub-SLS terkini. Nama yang sama dalam jarak kira-kira 22 meter disatukan dengan prioritas data mandiri. Titik patokan dapat berada di tepi tempat. Setiap entri menyimpan nama, lintang, bujur, kode Sub-SLS dan penanda sumber (0 untuk data mandiri, 1 untuk patokan). Pencarian diproses di browser, tanpa mengirim kata kunci ke penyedia pencarian.

@@ -1,0 +1,56 @@
+name: Sinkronisasi landmark
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/landmark.yml"
+      - "scripts/import-places.mjs"
+      - "js/spatial.js"
+      - "js/places-bps.js"
+      - "js/peta/FINAL_*"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-landmarks
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baca data publik dan periksa cakupan
+        run: node scripts/import-places.mjs --sync
+      - name: Simpan hanya jika ada perubahan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- js/search.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- js/search.json
+            git commit -m "Perbarui indeks landmark dari Google Sheets"
+            git push origin HEAD:main
+          else
+            echo "Tidak ada pembaruan indeks."
+            if [[ "$(git log -1 --format=%s)" != "Perbarui indeks landmark dari Google Sheets" ]]; then
+              exit 0
+            fi
+            last=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + ":" + .status' || true)
+            if [[ "$last" == "$(git rev-parse HEAD):built" ]]; then exit 0; fi
+          fi
+          # Push oleh GITHUB_TOKEN tidak otomatis menerbitkan GitHub Pages.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
