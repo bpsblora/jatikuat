@@ -121,6 +121,19 @@ document.querySelectorAll("nav button").forEach(
   (btn) =>
     (btn.onclick = () => {
       switchPage(btn.dataset.page);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const glyph = btn.querySelector("svg");
+        glyph.getAnimations?.().forEach((animation) => animation.cancel());
+        glyph.animate?.(
+          [
+            { transform: "none" },
+            { transform: "translateY(-3px) scale(1.16)", offset: 0.4 },
+            { transform: "translateY(1px) scale(.98)", offset: 0.8 },
+            { transform: "none" },
+          ],
+          { duration: 300, easing: "ease-out" },
+        );
+      }
       openTool();
     }),
 );

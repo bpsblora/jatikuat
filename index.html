@@ -18,13 +18,13 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css?v=desa1" />
+    <link rel="stylesheet" href="css/tools.css?v=profil1" />
     <script defer src="vendor/measure.js"></script>
     <script defer src="js/atlas.js?v=rekon1"></script>
-    <script defer src="js/theme-export.js?v=desa1"></script>
+    <script defer src="js/theme-export.js?v=profil1"></script>
     <script defer src="js/villages-2025.js?v=desa1"></script>
-    <script defer src="js/villages.js?v=kec1"></script>
-    <script defer src="js/tools.js?v=kec1"></script>
+    <script defer src="js/villages.js?v=profil1"></script>
+    <script defer src="js/tools.js?v=profil1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -547,9 +547,13 @@
           <span id="villageDistrict"></span>
         </div>
         <form method="dialog">
-          <button aria-label="Tutup profil wilayah">Tutup</button>
+          <button type="button" class="primary" id="profilePdf">
+            Unduh PDF
+          </button>
+          <button aria-label="Tutup profil wilayah" data-icon="close"></button>
         </form>
       </div>
+      <p id="profileMessage" role="status" hidden></p>
       <dl id="villageStats"></dl>
       <p>Rasio jenis kelamin menunjukkan jumlah laki-laki per 100 perempuan.</p>
       <h3>Piramida penduduk · 2025</h3>

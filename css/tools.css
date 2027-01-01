@@ -14,9 +14,32 @@ nav button {
   font-size: 14px;
   padding: 0 13px;
 }
-nav [aria-current] {
-  color: var(--green);
-  background: #e2f4ef;
+nav button[aria-current] {
+  color: #004f45;
+  background: #bcebdd;
+  box-shadow: inset 0 -3px #007766;
+}
+.villageTop form {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.villageTop button {
+  padding: 0 10px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.villageTop > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 370px) {
+  .villageTop {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }
 #help {
   margin-left: 0;

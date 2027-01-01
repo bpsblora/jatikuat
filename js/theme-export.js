@@ -96,6 +96,19 @@ $("mapExport").onclose = () => {
   clearTimeout(previewTimer);
   $("printPreview").replaceChildren();
 };
+async function downloadCanvas(canvas, pdf, filename) {
+  let blob = await new Promise((done) =>
+    canvas.toBlob(done, pdf ? "image/jpeg" : "image/png", 0.97),
+  );
+  if (pdf) blob = mapPDF(blob, canvas.width, canvas.height);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
 async function saveTheme(format) {
   const m = activeTheme;
   $("savePdf").disabled = $("savePng").disabled = true;
@@ -106,13 +119,9 @@ async function saveTheme(format) {
     renderPreview();
     const canvas = $("printPreview").firstChild;
     const pdf = format === "pdf";
-    let blob = await new Promise((done) =>
-      canvas.toBlob(done, pdf ? "image/jpeg" : "image/png", 0.97),
-    );
-    if (pdf) blob = mapPDF(blob, canvas.width, canvas.height);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download =
+    await downloadCanvas(
+      canvas,
+      pdf,
       [
         "Jatikuat",
         m.heading,
@@ -120,12 +129,9 @@ async function saveTheme(format) {
       ]
         .map((s) => s.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60))
         .join("_") +
-      "." +
-      format;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        "." +
+        format,
+    );
     $("exportMsg").textContent = "";
   } catch {
     $("exportMsg").textContent =

@@ -63,7 +63,7 @@ function showVillage(p, key, d) {
   chart.replaceChildren();
   d.ages.forEach(([male, female], i) => {
     const row = document.createElement("div");
-    const age = i === 15 ? ">75" : i * 5 + "–" + (i * 5 + 4);
+    const age = ageLabel(i);
     for (const [j, v] of [male, age, female].entries()) {
       const cell = document.createElement("span");
       cell.textContent = j === 1 ? v : fmt(v);
@@ -72,6 +72,138 @@ function showVillage(p, key, d) {
     }
     chart.prepend(row);
   });
+  $("profileMessage").hidden = true;
+  $("profilePdf").onclick = () =>
+    saveProfile(
+      d,
+      $("villageName").textContent,
+      $("villageDistrict").textContent,
+      d.count ? p.idkec : p.iddesa,
+    );
   dialog.showModal();
   dialog.scrollTop = 0;
+}
+
+function ageLabel(i) {
+  return i === 15 ? ">75" : i * 5 + "–" + (i * 5 + 4);
+}
+
+async function saveProfile(d, name, description, code) {
+  const button = $("profilePdf"),
+    message = $("profileMessage");
+  button.disabled = true;
+  message.hidden = true;
+  try {
+    await document.fonts.ready;
+    const sheet = document.createElement("canvas");
+    sheet.width = 2400;
+    sheet.height = 3396;
+    const ctx = sheet.getContext("2d");
+    ctx.scale(3, 3);
+    const ink = "#14383d",
+      muted = "#46636b",
+      green = "#006959",
+      male = "#007781",
+      female = "#b53d5e";
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    function text(
+      value,
+      x,
+      y,
+      size,
+      weight = 600,
+      color = ink,
+      align = "left",
+      width = 710,
+    ) {
+      ctx.fillStyle = color;
+      ctx.font = weight + " " + size + "px Jakarta, sans-serif";
+      ctx.textAlign = align;
+      ctx.fillText(value, x, y, width);
+    }
+    rect(0, 0, 800, 1132, "white");
+    rect(0, 0, 800, 9, green);
+    const logo = document.querySelector("img.brand");
+    if (logo.naturalWidth) ctx.drawImage(logo, 40, 30, 36, 36);
+    text("Jatikuat", 81, 56, 21, 800, green);
+    text(
+      d.count ? "PROFIL KECAMATAN" : "PROFIL DESA / KELURAHAN",
+      756,
+      54,
+      14,
+      800,
+      green,
+      "right",
+    );
+    text(name, 44, 112, 36, 800);
+    text(description + "  ·  Kabupaten Blora", 44, 143, 17, 600, muted);
+    Object.entries(villageMetrics).forEach(([field, label], i) => {
+      const x = 44 + (i % 3) * 240,
+        y = 170 + Math.floor(i / 3) * 82;
+      rect(x, y, 232, 74, i === 0 ? green : "#edf5f3");
+      text(label, x + 14, y + 25, 14, 600, i === 0 ? "white" : muted);
+      text(
+        fmt(villageNumber(d[field])),
+        x + 14,
+        y + 57,
+        24,
+        800,
+        i === 0 ? "white" : ink,
+      );
+    });
+    text(
+      "Rasio jenis kelamin menunjukkan jumlah laki-laki per 100 perempuan.",
+      44,
+      433,
+      14,
+      500,
+      muted,
+    );
+    text("Piramida penduduk", 44, 486, 24, 800);
+    text("2025  ·  Jiwa", 756, 486, 16, 700, muted, "right");
+    text("Laki-laki", 196, 524, 16, 800, male, "center");
+    text("Umur (tahun)", 400, 524, 14, 700, muted, "center");
+    text("Perempuan", 604, 524, 16, 800, female, "center");
+    const peak = Math.max(...d.ages.flat());
+    d.ages.forEach(([m, f], i) => {
+      const y = 550 + (15 - i) * 27;
+      if (i % 2) rect(44, y - 12, 712, 26, "#f4f8f8");
+      const left = (240 * m) / peak;
+      rect(357 - left, y - 8, left, 16, male);
+      rect(443, y - 8, (240 * f) / peak, 16, female);
+      text(fmt(m), 105, y + 5, 15, 700, ink, "right");
+      text(ageLabel(i), 400, y + 5, 15, 700, ink, "center");
+      text(fmt(f), 695, y + 5, 15, 700);
+    });
+    rect(44, 981, 712, 1, "#bdd5d1");
+    text("Penduduk dan luas wilayah · Dukcapil 2025", 44, 1011, 14, 700, muted);
+    text("RT dan RW · " + wilkerstat, 44, 1035, 14, 700, muted);
+    text(
+      "RT dan RW dihitung per desa dari pasangan RT–RW dan nomor RW unik pada nama SLS.",
+      44,
+      1059,
+      14,
+      500,
+      muted,
+    );
+    text("BPS Kabupaten Blora", 756, 1100, 15, 800, green, "right");
+    await downloadCanvas(
+      sheet,
+      true,
+      "Jatikuat_Profil_" +
+        (d.count ? "Kecamatan_" : "Desa_") +
+        name.replaceAll(" ", "-") +
+        "_" +
+        code +
+        ".pdf",
+    );
+  } catch {
+    message.textContent = "PDF gagal dibuat. Silakan coba lagi.";
+    message.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
 }
