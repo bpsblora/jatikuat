@@ -669,3 +669,96 @@ body.drawing #panel.open {
     max-height: calc(100dvh - 233px);
   }
 }
+
+#villageInfo {
+  width: min(520px, 96vw);
+  padding: 0 18px 12px;
+  font-size: 13px;
+  overscroll-behavior: contain;
+}
+.villageTop {
+  position: sticky;
+  top: 0;
+  background: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid #dfebec;
+}
+#key small,
+.villageTop small {
+  display: block;
+}
+.villageTop small {
+  font-weight: 800;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.villageTop h2 {
+  font-size: 21px;
+  margin: 2px 0;
+}
+#villageStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 12px 0 6px;
+}
+#villageStats div {
+  background: #eff5f6;
+  padding: 8px;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#villageStats dt {
+  font-size: 11px;
+  line-height: 1.35;
+}
+#villageStats dd {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 4px 0 0;
+}
+#villageStats .selectedMetric {
+  background: #006859;
+  color: white;
+}
+#villageInfo p {
+  font-size: 11px;
+  line-height: 1.55;
+  color: #49606a;
+  margin: 7px 0;
+}
+#villageInfo h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+.ageHead,
+#ageChart > div {
+  display: grid;
+  grid-template-columns: 1fr 50px 1fr;
+  text-align: center;
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ageHead b:first-child {
+  color: #006e79;
+}
+.ageHead b:last-child {
+  color: #a23854;
+}
+#ageChart span:first-child {
+  background: linear-gradient(to left, #007781 var(--bar), transparent 0) right
+    center / calc(100% - 36px) 13px no-repeat;
+  text-align: left;
+}
+#ageChart span:last-child {
+  background: linear-gradient(to right, #c74b6a var(--bar), transparent 0) left
+    center / calc(100% - 36px) 13px no-repeat;
+  text-align: right;
+}

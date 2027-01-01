@@ -18,11 +18,13 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css?v=cetak1" />
+    <link rel="stylesheet" href="css/tools.css?v=desa1" />
     <script defer src="vendor/measure.js"></script>
     <script defer src="js/atlas.js?v=rekon1"></script>
-    <script defer src="js/theme-export.js?v=cetak1"></script>
-    <script defer src="js/tools.js?v=cetak1"></script>
+    <script defer src="js/theme-export.js?v=desa1"></script>
+    <script defer src="js/villages-2025.js?v=desa1"></script>
+    <script defer src="js/villages.js?v=desa1"></script>
+    <script defer src="js/tools.js?v=desa1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -70,46 +72,57 @@
             </p>
             <div class="switch">
               <button id="builtin" aria-pressed="true">Data muatan</button
+              ><button id="village" aria-pressed="false">Potensi desa</button
               ><button id="custom" aria-pressed="false">File sendiri</button>
             </div>
             <div id="builtinForm">
-              <label for="loadLevel">Tingkat wilayah</label>
-              <select id="loadLevel">
-                <option value="0">Kecamatan</option>
-                <option value="1">Desa / kelurahan</option>
-                <option value="2" selected>Sub-SLS</option>
-              </select>
-              <label for="metric">Indikator muatan</label>
-              <select id="metric" aria-describedby="metricDesc">
-                <option
-                  value="muatan"
-                  data-desc="Nilai total dari kolom muatan hasil rekonsiliasi."
-                >
-                  Muatan total
-                </option>
-                <option
-                  value="bstt"
-                  data-desc="Jumlah bangunan sensus tempat tinggal."
-                >
-                  BSTT · Tempat tinggal
-                </option>
-                <option
-                  value="bsbtt"
-                  data-desc="Jumlah bangunan sensus bukan tempat tinggal."
-                >
-                  BSBTT · Bukan tempat tinggal
-                </option>
-                <option
-                  value="bstt_k"
-                  data-desc="Jumlah bangunan sensus tempat tinggal kosong."
-                >
-                  BSTTK · Tempat tinggal kosong
-                </option>
-                <option value="kk" data-desc="Jumlah kepala keluarga (KK).">
-                  Jumlah KK
-                </option>
-              </select>
-              <p class="micro" id="metricDesc"></p>
+              <div id="villageForm" hidden>
+                <label for="villageMetric">Indikator desa / kelurahan</label>
+                <select id="villageMetric"></select>
+                <p class="micro">
+                  Ketuk desa pada peta untuk melihat profil dan piramida
+                  penduduk.
+                </p>
+              </div>
+              <div id="loadForm">
+                <label for="loadLevel">Tingkat wilayah</label>
+                <select id="loadLevel">
+                  <option value="0">Kecamatan</option>
+                  <option value="1">Desa / kelurahan</option>
+                  <option value="2" selected>Sub-SLS</option>
+                </select>
+                <label for="metric">Indikator muatan</label>
+                <select id="metric" aria-describedby="metricDesc">
+                  <option
+                    value="muatan"
+                    data-desc="Nilai total dari kolom muatan hasil rekonsiliasi."
+                  >
+                    Muatan total
+                  </option>
+                  <option
+                    value="bstt"
+                    data-desc="Jumlah bangunan sensus tempat tinggal."
+                  >
+                    BSTT · Tempat tinggal
+                  </option>
+                  <option
+                    value="bsbtt"
+                    data-desc="Jumlah bangunan sensus bukan tempat tinggal."
+                  >
+                    BSBTT · Bukan tempat tinggal
+                  </option>
+                  <option
+                    value="bstt_k"
+                    data-desc="Jumlah bangunan sensus tempat tinggal kosong."
+                  >
+                    BSTTK · Tempat tinggal kosong
+                  </option>
+                  <option value="kk" data-desc="Jumlah kepala keluarga (KK).">
+                    Jumlah KK
+                  </option>
+                </select>
+                <p class="micro" id="metricDesc"></p>
+              </div>
               <div id="kecScope">
                 <label for="kecFilter">Kecamatan</label
                 ><select id="kecFilter">
@@ -123,8 +136,14 @@
                 </select>
               </div>
               <p class="micro">
-                Rekonsiliasi Blora · Semester 1 2025. Nilai dijumlahkan dari
-                Sub-SLS yang memiliki data.
+                <span id="loadSource"
+                  >Sumber · Wilkerstat SE2026 BPS. Nilai dijumlahkan dari
+                  Sub-SLS yang memiliki data.</span
+                >
+                <span id="villageSource" hidden
+                  >Penduduk dan luas wilayah · Dukcapil 2025. RT dan RW ·
+                  Wilkerstat SE2026 BPS.</span
+                >
               </p>
             </div>
             <div id="customForm" hidden>
@@ -514,6 +533,31 @@
         ><input type="checkbox" id="optout" /> Jangan catat penggunaan
         saya</label
       >
+    </dialog>
+    <dialog id="villageInfo" aria-labelledby="villageName">
+      <div class="villageTop">
+        <div>
+          <small>Potensi desa / kelurahan</small>
+          <h2 id="villageName"></h2>
+          <span id="villageDistrict"></span>
+        </div>
+        <form method="dialog">
+          <button aria-label="Tutup profil desa">Tutup</button>
+        </form>
+      </div>
+      <dl id="villageStats"></dl>
+      <p>Rasio jenis kelamin menunjukkan jumlah laki-laki per 100 perempuan.</p>
+      <h3>Piramida penduduk · 2025</h3>
+      <div class="ageHead"><b>Laki-laki</b><b>Umur</b><b>Perempuan</b></div>
+      <div id="ageChart"></div>
+      <p>
+        Jumlah jiwa menurut umur (tahun). Penduduk dan luas wilayah bersumber
+        dari Dukcapil 2025.
+      </p>
+      <p>
+        RT dan RW dihitung dari pasangan RT–RW dan nomor RW unik pada nama SLS
+        Wilkerstat SE2026 BPS.
+      </p>
     </dialog>
   </body>
 </html>

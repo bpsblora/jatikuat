@@ -256,15 +256,24 @@ function clearTheme() {
   issues = [];
   status("themeStatus", "");
 }
-function sourceMode(custom) {
+let villageMode = false;
+function sourceMode(custom, village = false) {
+  villageMode = village;
+  $("village").ariaPressed = String(village);
+  $("villageForm").hidden = $("villageSource").hidden = !village;
+  $("loadForm").hidden = $("loadSource").hidden = village;
+  $("kecScope").hidden = !village && $("loadLevel").value === "0";
+  $("desaScope").hidden = village || $("loadLevel").value !== "2";
+  if (!custom && !village) $("loadLevel").onchange();
   customTheme = custom;
   $("custom").ariaPressed = String(custom);
-  $("builtin").ariaPressed = String(!custom);
+  $("builtin").ariaPressed = String(!custom && !village);
   $("customForm").hidden = !custom;
   $("builtinForm").hidden = custom;
   clearTheme();
 }
 $("custom").onclick = () => sourceMode(true);
+$("village").onclick = () => sourceMode(false, true);
 $("builtin").onclick = () => sourceMode(false);
 function categories() {
   const idx = $("dataColumn").value;
@@ -322,7 +331,7 @@ $("kecFilter").onchange = async () => {
     d = $("desaFilter");
   d.replaceChildren(new Option("Semua desa / kelurahan", ""));
   d.disabled = true;
-  if (!kec || $("loadLevel").value !== "2") return;
+  if (villageMode || !kec || $("loadLevel").value !== "2") return;
   try {
     const list = await load(1);
     if ($("kecFilter").value !== kec || $("loadLevel").value !== "2") return;
@@ -526,16 +535,28 @@ action("unmatched", "themeStatus", () =>
 action("drawTheme", "themeStatus", async () => {
   clearTheme();
   const current = themeVersion;
-  const level = customTheme ? +$("level").value : +$("loadLevel").value,
+  const village = villageMode;
+  const level = village
+      ? 1
+      : customTheme
+        ? +$("level").value
+        : +$("loadLevel").value,
     field = codeFields[level],
     scale = customTheme ? $("scale").value : "ratio";
-  const metric = measures[$("metric").selectedIndex];
+  const key = $("villageMetric").value;
+  const metric = village
+    ? { key, title: villageMetrics[key], description: villageMetrics[key] }
+    : measures[$("metric").selectedIndex];
   const name = customTheme ? textOf("dataColumn") : metric.title;
   const file = dataFiles.theme;
   if (customTheme) requireValue(file, "Pilih berkas terlebih dahulu.");
   const mode = customTheme;
   status("themeStatus", "Menyiapkan peta…");
-  const features = await (mode ? levelData(level) : loadMapFeatures(level));
+  const features = await (village
+    ? load(1)
+    : mode
+      ? levelData(level)
+      : loadMapFeatures(level));
   if (
     current !== themeVersion ||
     mode !== customTheme ||
@@ -553,7 +574,8 @@ action("drawTheme", "themeStatus", async () => {
     if (area && !id.startsWith(area)) continue;
     if (!scope.has(id)) scope.set(id, []);
     scope.get(id).push(f);
-    if (!customTheme) values.set(id, clean(f.properties[metric.key]));
+    if (village) values.set(id, String(villageNumber(villageData[id][key])));
+    else if (!customTheme) values.set(id, clean(f.properties[metric.key]));
   }
   if (customTheme) {
     const id = $("idColumn").value,
@@ -601,7 +623,7 @@ action("drawTheme", "themeStatus", async () => {
     const item = value ? classes.find((c) => c.matches(value)) : classes.at(-1);
     item.count++;
     const p = shapes[0].properties;
-    if (!mode && level < 2) {
+    if (!mode && !village && level < 2) {
       totalSub += p.totalSub;
       present += p.present[metric.key] ?? 0;
     }
@@ -617,17 +639,19 @@ action("drawTheme", "themeStatus", async () => {
         fillColor: item.color,
       },
     });
-    geoLayer
-      .bindPopup(() => {
-        if (!mode) return loadDetails(p, metric.key);
-        const content = info(
-          level === 3 ? { ...p, idsubsls: code } : p,
-          null,
-          name + " · " + (value || "Tanpa data"),
-        );
-        return content;
-      }, popup)
-      .addTo(layer);
+    if (village) geoLayer.on("click", () => showVillage(p, key)).addTo(layer);
+    else
+      geoLayer
+        .bindPopup(() => {
+          if (!mode) return loadDetails(p, metric.key);
+          const content = info(
+            level === 3 ? { ...p, idsubsls: code } : p,
+            null,
+            name + " · " + (value || "Tanpa data"),
+          );
+          return content;
+        }, popup)
+        .addTo(layer);
     const bounds = geoLayer.getBounds();
     regions.push({ shapes, color: item.color, value, bounds });
     if (value) matchedBounds.extend(bounds);
@@ -640,10 +664,30 @@ action("drawTheme", "themeStatus", async () => {
   if (!classes.at(-1).count) classes.pop();
   overlays.theme.clearLayers().addLayer(layer);
   legendFor(name, classes, scale);
+  const source = mode
+    ? "Berkas pengguna"
+    : village
+      ? villageSource(key)
+      : wilkerstat;
+  $("key")
+    .querySelector("small")
+    .append(document.createElement("br"), "Sumber · " + source);
   const unit = ["Kecamatan", "Desa/Kelurahan", "Sub-SLS", "SLS"][level];
   const coverage = totalSub ? coverageText(present, totalSub) : "";
   const regionName = themeScope(level, mode);
-  const total = mode ? "" : fmt(valid.reduce((sum, v) => sum + Number(v), 0));
+  const total =
+    mode || (village && ["density", "ratio"].includes(key))
+      ? ""
+      : village
+        ? fmt(
+            villageNumber(
+              [...scope.keys()].reduce(
+                (sum, id) => sum + villageData[id][key],
+                0,
+              ),
+            ),
+          )
+        : fmt(valid.reduce((sum, v) => sum + Number(v), 0));
   const model = {
     name,
     unit,
@@ -654,6 +698,7 @@ action("drawTheme", "themeStatus", async () => {
     scale,
     coverage,
     total,
+    source,
     custom: mode,
     indicator: mode
       ? name
@@ -675,7 +720,7 @@ action("drawTheme", "themeStatus", async () => {
   }
   status(
     "themeStatus",
-    (mode ? "" : name + " · " + total + "\n") +
+    (!total ? "" : name + " · " + total + "\n") +
       fmt(valid.length) +
       " dari " +
       fmt(scope.size) +

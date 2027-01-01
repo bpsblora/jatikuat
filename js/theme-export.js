@@ -373,7 +373,7 @@ function themeImage(model) {
     name,
     classes,
     scale,
-    custom,
+    source,
     coverage,
     total,
     covered,
@@ -449,7 +449,7 @@ function themeImage(model) {
     text(heading.slice(cut).trim(), 45, 114, 23, 800);
   }
   text(
-    regionName + (custom ? "" : "  ·  Semester 1 2025"),
+    regionName + (source === "Dukcapil 2025" ? "  ·  2025" : ""),
     47,
     139,
     18,
@@ -502,22 +502,13 @@ function themeImage(model) {
     ink,
     "right",
   );
-  if (!custom) {
+  if (total) {
     text("Jumlah", x, y + 73, 14, 600, muted);
     text(total, right, y + 73, 21, 800, teal, "right");
     if (coverage) text(coverage, x, y + 105, 14, 600, muted, "left", 272);
   }
   rectangle(46, bottom, 1108, 1, line);
-  text(
-    custom
-      ? "Sumber indikator · Berkas pengguna"
-      : "Sumber · Hasil rekonsiliasi Sub-SLS, semester 1 tahun 2025",
-    46,
-    bottom + 39,
-    14,
-    600,
-    muted,
-  );
+  text("Sumber · " + source, 46, bottom + 39, 14, 600, muted);
   text("BPS Kabupaten Blora", 1152, bottom + 39, 14, 700, teal, "right");
   return sheet;
 }
