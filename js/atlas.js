@@ -1,6 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const paths = {
+  moon: "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   home: "M3 10l9-8 9 8v11h-6v-7H9v7H3z",
   theme: "M3 4h18v16H3zM3 13l6-3 4 4 8-6M9 10V4m4 10v6",
   table: "M3 4h18v16H3zM3 9h18M3 14h18M10 9v11",
@@ -29,6 +31,29 @@ document.querySelectorAll("[data-icon]").forEach((el) => {
   el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
   if (el.ariaLabel) el.title = el.ariaLabel;
 });
+const appearance = $("appearance");
+function setAppearance(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  appearance.innerHTML = icon(dark ? "sun" : "moon");
+  appearance.title = appearance.ariaLabel = dark
+    ? "Aktifkan tema terang"
+    : "Aktifkan tema gelap";
+}
+let preferred;
+try {
+  preferred = localStorage.getItem("jati.theme");
+} catch {}
+setAppearance(
+  preferred
+    ? preferred === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches,
+);
+appearance.onclick = () => {
+  setAppearance(document.documentElement.dataset.theme !== "dark");
+  try {
+    localStorage.setItem("jati.theme", document.documentElement.dataset.theme);
+  } catch {}
+};
 const mobile = matchMedia("(max-width:760px)");
 const map = L.map("map", {
   zoomControl: false,
@@ -64,6 +89,7 @@ for (const [name, code] of Object.entries(tiles)) {
       base.remove();
       track("layer");
     }
+    document.documentElement.dataset.base = name;
     base = L.tileLayer(
       code
         ? "https://{s}.google.com/vt/lyrs=" + code + "&x={x}&y={y}&z={z}"
@@ -125,30 +151,6 @@ document.addEventListener("keydown", (e) => {
   } else if (!$("mapOptions").hidden) toggleStyles(false);
   else collapse();
 });
-function homeHeading() {
-  return !$("coordinate").hidden
-    ? "Cari koordinat"
-    : !$("placeForm").hidden
-      ? "Cari tempat"
-      : "Cari wilayah";
-}
-function mode(active) {
-  for (const [button, form] of [
-    ["areas", "region"],
-    ["points", "coordinate"],
-    ["places", "placeForm"],
-  ]) {
-    $(button).ariaPressed = String(active === button);
-    $(form).hidden = active !== button;
-  }
-  if (!$("home").hidden) {
-    $("panel").querySelector("h1").textContent = homeHeading();
-    $("openPanel").innerHTML = icon("search") + homeHeading();
-  }
-}
-$("areas").onclick = () => mode("areas");
-$("points").onclick = () => mode("points");
-
 const names = ["Kecamatan", "Desa / kelurahan", "SLS / Sub-SLS"];
 const keys = ["idkec", "iddesa", "idsubsls"];
 const colors = ["#00594f", "#a94900", "#b01840"];
@@ -614,11 +616,9 @@ async function reset() {
   const current = version;
   selected.forEach((items) => items.clear());
   update();
-  $("coords").value = "";
-  $("error").textContent = "";
-  mode("areas");
   $("placeForm").reset();
   $("placeResults").replaceChildren();
+  $("placeStatus").textContent = "";
   notice("Memuat peta Blora…", 0);
   try {
     const features = await load(0);
@@ -684,25 +684,6 @@ async function pinpoint(point, place = null) {
       notice("Titik ditemukan. Data SLS gagal dimuat. Silakan coba lagi.");
   }
 }
-$("coordinate").onsubmit = (e) => {
-  e.preventDefault();
-  const parts = $("coords")
-    .value.split(",")
-    .map((s) => s.trim());
-  if (
-    parts.length !== 2 ||
-    parts.some((s) => !/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s)) ||
-    Math.abs(parts[0]) > 90 ||
-    Math.abs(parts[1]) > 180
-  ) {
-    $("error").textContent =
-      "Masukkan lintang −90 hingga 90 dan bujur −180 hingga 180. Contoh -6.9697, 111.4189.";
-    $("coords").focus();
-    return;
-  }
-  $("error").textContent = "";
-  pinpoint(parts.map(Number));
-};
 // Independent from search results and route layers, so filtering never loses the GPS fix.
 let watchId = null,
   following = false,

@@ -87,14 +87,14 @@ Dengan Node 24+, jalankan `node server.mjs --init-rt` sekali lalu `node server.m
 
 Pustaka tambahan di vendor adalah ExcelJS dan Papa Parse untuk berkas serta Turf area dan kinks untuk pengukuran.
 
-## Pencarian tempat
+## Pencarian Beranda dan tema
 
-Buka Beranda → Tempat. Nama, kategori dan wilayah dicari di browser. Kata pencarian tidak dikirim ke penyedia pencarian atau statistik. Penentuan wilayah memakai koordinat titik dan batas Sub-SLS yang sama dengan menu Koordinat. Titik patokan batas dapat berbeda dari lokasi pintu masuk. Nama yang sama dalam radius sekitar 50 m disatukan, dengan prioritas titik OpenStreetMap.
+Gunakan satu kotak untuk nama tempat, nama wilayah, kode BPS, RT/RW atau koordinat desimal. Contoh pencarian meliputi `Kecamatan Jati`, `Desa Doplang`, `RT 17 RW 3 Doplang`, `33160100090017`, dan `-6.9697, 111.4189`. Pilih hasil atau tekan Enter. Memilih wilayah mengisi pemilih poligon di bawahnya. Kode SLS 14 digit mencakup seluruh bagiannya, sedangkan kode Sub-SLS 16 digit membuka satu bagian. Tombol bulan atau matahari mengubah tema dan menyimpan pilihan di perangkat.
 
-- [Indeks OpenStreetMap](js/places-osm.js) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), tersedia di bawah [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Objek area memakai titik tengah kotak pembatas dari Overpass.
-- [Patokan Wilkerstat](js/places-bps.js) dipilih dari nama fasilitas umum di arsip lokal. Hanya nama, koordinat dan jenis patokan yang digunakan.
-- Untuk memperbarui indeks, simpan ekspor JSON Overpass berikut di luar repo, lalu jalankan `node scripts/import-places.mjs path/ke/export.json` dari direktori proyek dan ubah versi kedua berkas data di index.html. Tidak ada permintaan Overpass saat aplikasi dipakai.
+### Memperbarui tempat
 
-```
-[out:json][timeout:55][bbox:-7.44,111.00,-6.79,111.65];nwr["name"][~"^(amenity|tourism|shop|office|railway|leisure|healthcare|historic|public_transport|man_made|building|natural|place)$"~"."];out center;
-```
+1. Gunakan data tempat yang Anda kumpulkan mandiri dan boleh disebarluaskan. Bersihkan nama pribadi, lokasi rumah pribadi dan atribut sensitif sebelum mengimpor. Pemeriksaan otomatis hanya penyaring awal.
+2. Dari folder proyek, jalankan `node scripts/import-places.mjs "URL_GOOGLE_SHEETS"` dengan URL lembar yang bisa dibaca tanpa login. Skrip mengambil kolom N, R, S pada Sheet1. Untuk sumber privat, simpan CSV di luar repo lalu jalankan `node scripts/import-places.mjs "lokasi/file.csv"`. Nama kolom wajib adalah `namaAsli`, `latitude`, `longitude`.
+3. Periksa ringkasan dan isi `js/search.json`. Jalankan kembali skrip ini juga setelah memperbarui batas. Untuk pembaruan data saja, commit dan push hanya `js/search.json` ke main. GitHub Pages menyajikan indeks statis, sehingga perubahan Sheet tidak langsung tampil. Muat ulang setelah publikasi.
+
+Indeks menggabungkan data mandiri dengan patokan Wilkerstat BPS. Kode wilayah dihitung dari posisi terhadap batas Sub-SLS terkini. Nama yang sama dalam jarak kira-kira 22 meter disatukan dengan prioritas data mandiri. Titik patokan dapat berada di tepi tempat. Setiap entri menyimpan nama, lintang, bujur, kode Sub-SLS dan penanda sumber (0 untuk data mandiri, 1 untuk patokan). Pencarian diproses di browser, tanpa mengirim kata kunci ke penyedia pencarian.

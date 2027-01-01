@@ -213,7 +213,7 @@ input::file-selector-button {
   content: "+";
 }
 #key details[open] summary::after {
-  content: "−";
+  content: "âˆ’";
 }
 #key div {
   display: flex;
@@ -238,7 +238,7 @@ input::file-selector-button {
   font-size: 13px;
 }
 .exportMap::before {
-  content: "↓";
+  content: "â†“";
   font-size: 17px;
 }
 #mapExport {
@@ -567,7 +567,7 @@ tbody tr:nth-child(even) {
   scroll-padding-bottom: 12px;
 }
 #panel > .heading {
-  box-shadow: 0 -24px 0 4px white;
+  box-shadow: 0 -24px 0 4px var(--surface, white);
 }
 #key {
   max-width: calc(100% - 96px);
@@ -825,57 +825,94 @@ body.drawing #panel.open {
   border-color: #56847d;
 }
 
-#home .tabs button {
-  font-size: 13px;
-  gap: 5px;
-  padding: 0 2px;
-  min-width: 0;
+#appearance {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: #e9f5f2;
+  color: var(--green);
+  display: grid;
+  place-items: center;
 }
-#home .tabs svg {
-  width: 17px;
-  height: 17px;
+#appearance svg,
+#placeResults svg {
+  width: 20px;
+  height: 20px;
+}
+#placeForm {
+  margin: 12px 0 18px;
+}
+#placeForm label {
+  font-size: 13px;
+}
+.queryBox {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
 }
 #placeQuery {
-  margin: 7px 0;
-}
-#placeExamples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-#placeExamples button {
-  background: #e7f5f1;
-  color: #006454;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
   padding: 0 10px;
+}
+.queryBox button {
+  min-width: 46px;
+  justify-content: center;
+  padding: 0;
+}
+.polygonTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
   font-size: 12px;
-  min-height: 38px;
-  border-radius: 20px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.polygonTitle:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+#placeResults {
+  max-height: min(39dvh, 350px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 #placeResults button {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   text-align: left;
-  justify-content: stretch;
-  gap: 3px;
+  gap: 11px;
   line-height: 1.4;
   font-size: 12px;
   white-space: normal;
   width: 100%;
-  padding: 10px;
+  padding: 9px 8px;
   border-bottom: 1px solid var(--line);
   border-radius: 9px;
   overflow-wrap: anywhere;
 }
+#placeResults svg {
+  color: var(--green);
+  flex: none;
+}
 #placeResults strong {
+  display: block;
   font-size: 14px;
-  color: #163943;
 }
 #placeResults span,
 .placeSource {
-  color: #48606b;
+  display: block;
+  color: var(--muted);
   font-size: 12px;
+  margin-top: 2px;
 }
-#placeResults span:last-child {
-  color: #00685c;
+#placeResults span + span {
+  color: var(--green);
   font-weight: 700;
 }
 #placeResults button:hover,
@@ -883,15 +920,167 @@ body.drawing #panel.open {
   background: #e4f6f0;
 }
 .placeSource {
-  display: block;
   margin: 2px 0 7px;
 }
-#placeForm a {
-  color: var(--green);
-  text-decoration: underline;
+@media (max-width: 760px) {
+  #placeQuery {
+    font-size: 16px;
+  }
+  body header {
+    gap: 5px;
+  }
 }
-@media (max-width: 380px) {
-  #home .tabs svg {
+@media (max-width: 360px) {
+  #gps span {
     display: none;
   }
+  #gps {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #ecf6f5;
+  --muted: #b2c9cc;
+  --green: #76e3c8;
+  --line: #39515a;
+  --surface: #13232d;
+  --raised: #1d333e;
+  --chosen: #15483f;
+  --shadow: 0 3px 14px #0006;
+}
+[data-theme="dark"]
+  :is(
+    body,
+    header,
+    aside,
+    nav,
+    dialog,
+    #panel > .heading,
+    .villageTop,
+    #key,
+    #legend,
+    #mapOptions,
+    #styles,
+    #mapAction,
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme="dark"]
+  :is(
+    button,
+    input,
+    summary,
+    select,
+    textarea,
+    .link,
+    #extras select,
+    #extras textarea,
+    #records select,
+    .switch,
+    #printPreview,
+    #villageStats div,
+    .profileLocation,
+    th,
+    tbody tr:nth-child(even)
+  ) {
+  background-color: var(--raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme="dark"] :is(.primary, #openPanel, #villageStats .selectedMetric) {
+  background: #057467;
+  color: white;
+}
+[data-theme="dark"]
+  :is(
+    button:hover,
+    summary:hover,
+    .option:hover,
+    .option:has(:checked),
+    #appearance,
+    .switch [aria-pressed="true"],
+    #styles [aria-pressed="true"],
+    .group-title,
+    .coverage,
+    .readout,
+    .reviewCard,
+    #extras [role="status"]:not(:empty),
+    .exportMap,
+    .loads .current,
+    #placeResults button:hover,
+    #placeResults button[aria-pressed="true"]
+  ) {
+  background: var(--chosen);
+  color: var(--ink);
+}
+[data-theme="dark"] :is(nav button[aria-current], .primary:hover) {
+  background: #006859;
+  color: white;
+  box-shadow: inset 0 -3px #78efcf;
+}
+[data-theme="dark"]
+  :is(
+    .coverage b,
+    .numbers,
+    .numbers strong,
+    .ageHead b:first-child,
+    .leaflet-popup-content .link,
+    .chosen,
+    details[open] summary,
+    .textLink,
+    .group-title button
+  ) {
+  color: var(--green);
+}
+[data-theme="dark"]
+  :is(
+    #villageInfo p,
+    .leaflet-container a.leaflet-popup-close-button,
+    summary[aria-disabled="true"]
+  ) {
+  color: var(--muted);
+}
+[data-theme="dark"] :is(.ageHead b:last-child, #exportMsg) {
+  color: #ffb4c4;
+}
+[data-theme="dark"] #notice {
+  background: #102e37;
+}
+[data-theme="dark"] #extras [role="status"].bad {
+  background: #542a24;
+  color: #ffcdc1;
+}
+[data-theme="dark"]
+  :is(.switch button, .group-title button, nav button:not([aria-current])) {
+  background: transparent;
+}
+[data-theme="dark"]:is([data-base="Jalan"], [data-base="Topografi"])
+  .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(1.08) saturate(0.7);
+}
+[data-theme="dark"] .district {
+  color: white;
+  text-shadow:
+    0 0 4px #000,
+    0 0 3px #000;
+}
+[data-theme="dark"] #map {
+  background: #1d333e;
+}
+
+[data-theme="dark"] input::placeholder {
+  color: #a9c0c6;
+  opacity: 1;
+}
+[data-theme="dark"] nav button:not([aria-current]) {
+  background: transparent;
+  color: var(--muted);
+}
+[data-theme="dark"] :is(.numbers div, .numbers strong) {
+  color: var(--ink);
 }

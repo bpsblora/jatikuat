@@ -1,112 +1,128 @@
-// Run from the project root. Pass the Overpass JSON export as the first argument.
+// From the repo root: node scripts/import-places.mjs file.csv
+// The input must contain independently collected, publishable places only.
 import { readFileSync, writeFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import Papa from "../vendor/papaparse.min.js";
 const read = (path) => readFileSync(path, "utf8");
-const raw = JSON.parse(read(process.argv[2]));
-if (raw.remark || !raw.elements?.length)
-  throw Error("Incomplete Overpass export");
-const { geo } = runInNewContext(read("vendor/geo.js") + ";({geo})");
-const areas = JSON.parse(read("js/peta/FINAL_KEC_202513316.geojson")).features;
-const inside = (x, y) => areas.some((f) => geo.inside([x, y], f));
-const osm = [],
-  bps = [];
-for (const e of raw.elements) {
-  const t = e.tags,
-    { lat, lon } = e.center ?? e;
-  if (!t.name || t.access === "private" || !Number.isFinite(lat + lon))
-    continue;
-  if (
-    ["house", "residential", "apartments", "detached", "dormitory"].includes(
-      t.building,
-    )
-  )
-    continue;
-  if (t.railway && !["station", "halt", "stop"].includes(t.railway)) continue;
-  if (
-    !t.amenity &&
-    !t.shop &&
-    !t.office &&
-    !t.tourism &&
-    !t.railway &&
-    !t.leisure &&
-    !t.healthcare &&
-    !t.historic &&
-    !t.public_transport &&
-    ![
-      "school",
-      "hospital",
-      "mosque",
-      "church",
-      "government",
-      "train_station",
-      "university",
-    ].includes(t.building) &&
-    !["village", "town", "hamlet", "suburb"].includes(t.place) &&
-    !["peak", "spring", "waterfall"].includes(t.natural)
-  )
-    continue;
-  if (!inside(lon, lat)) continue;
-  const tag = t.amenity || t.railway || t.place || t.tourism || t.building;
-  const type =
-    {
-      school: "Sekolah",
-      hospital: "Rumah sakit",
-      clinic: "Klinik",
-      pharmacy: "Apotek",
-      station: "Stasiun",
-      bank: "Bank",
-      place_of_worship: "Tempat ibadah",
-      marketplace: "Pasar",
-      fuel: "SPBU",
-      bus_station: "Terminal",
-      hamlet: "Dusun",
-      town: "Kota",
-      village: "Desa",
-      restaurant: "Restoran",
-      park: "Taman",
-      hotel: "Hotel",
-    }[tag] ||
-    (t.shop ? "Toko" : t.office ? "Kantor" : t.tourism ? "Wisata" : "Tempat");
-  osm.push([t.name.trim(), lat, lon, type, t.alt_name || t.short_name || ""]);
-}
-// Only named public facilities. Never include houses, owners, creators, or photo URLs.
-const source = read("js/16_landmark_3316.js");
-const markers = JSON.parse(
-  source.slice(source.indexOf("{"), source.lastIndexOf("}") + 1),
-);
-for (const { geometry, properties: p } of markers.features) {
-  const n = p.nama?.trim().replace(/\s+/g, " ");
-  if (
-    !/^(?:MASJID|MASJIDIL|MUSHOLA|MUSALA|GEREJA|SDN?|SMPN?|SMAN?|SMKN?|MIN|MTSN?|MAN|TK|PAUD|PUSKESMAS|PUSKESMAS PEMBANTU|KANTOR (?:BPS|DESA|KECAMATAN|KELURAHAN|CAMAT|POS|POLISI)|BALAI DESA|BALAI KELURAHAN|PASAR|TERMINAL|STASIUN|SPBU|RSUD|RUMAH SAKIT|POLSEK|KORAMIL|LAPANGAN|ALUN ALUN|ALUN-ALUN|GOR) .+/i.test(
-      n,
-    )
-  )
-    continue;
-  if (
-    /\b(RUMAH (?!SAKIT)|BP|BPK|PAK|IBU|MILIK|BATAS|RT|RW|DEPAN|BELAKANG|SAMPING|UJUNG|SEBELAH|PERBATASAN|SAWAH|KEBUN|JALAN|UTARA|SELATAN|BARAT|TIMUR)\b/i.test(
-      n,
-    )
-  )
-    continue;
-  const [lon, lat] = geometry.coordinates;
-  if (!inside(lon, lat)) continue;
-  bps.push([n, lat, lon, "Patokan Wilkerstat"]);
-}
-for (const [key, data] of Object.entries({ osm, bps })) {
-  console.log(key, data.length);
-  const credit =
-    key === "osm"
-      ? "© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright " +
-        raw.osm3s.timestamp_osm_base
-      : "Wilkerstat BPS";
-  writeFileSync(
-    "js/places-" + key + ".js",
-    "// " +
-      credit +
-      "\nconst places_" +
-      key +
-      " = " +
-      JSON.stringify(data) +
-      ";\n",
+const dataFile = (path) =>
+  JSON.parse(
+    read(path)
+      .replace(/^[^=]*=/, "")
+      .trim()
+      .replace(/;$/, ""),
   );
+const input = process.argv[2];
+if (!input) throw Error("Berikan path CSV atau URL Google Sheets.");
+let csv;
+if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
+  const id = input.split("/")[5];
+  if (!/^[\w-]+$/.test(id)) throw Error("ID tidak valid");
+  const r = await fetch(
+    "https://docs.google.com/spreadsheets/d/" +
+      id +
+      "/gviz/tq?tqx=out:csv&sheet=Sheet1&headers=1&tq=select%20N%2CR%2CS",
+  );
+  if (!r.ok) throw Error("Sheet tidak dapat dibaca");
+  csv = await r.text();
+} else csv = read(input);
+const { data, errors } = Papa.parse(csv, {
+  skipEmptyLines: "greedy",
+  delimitersToGuess: [",", ";", "\t"],
+});
+if (errors.length) throw Error("Periksa struktur CSV");
+const headers = data.shift().map((x) => x.trim().toLowerCase());
+const columns = ["namaasli", "latitude", "longitude"].map((k) =>
+  headers.indexOf(k),
+);
+if (columns.includes(-1))
+  throw Error("Kolom namaAsli, latitude dan longitude wajib ada.");
+const ctx = {};
+for (const path of ["vendor/geo.js", "js/spatial.js"])
+  runInNewContext(read(path), ctx);
+const features = dataFile("js/peta/FINAL_SLS_202513316.js").features;
+const index = ctx.indexBoundaries(features, []);
+const regions = {};
+for (const [level, key] of ["kec", "desa", "subsls"].entries()) {
+  const shapes =
+    level === 2
+      ? features
+      : JSON.parse(
+          read("js/peta/FINAL_" + key.toUpperCase() + "_202513316.geojson"),
+        ).features;
+  for (const { properties: p } of shapes)
+    regions[p["id" + key]] = p[level === 2 ? "nmsls" : "nm" + key];
 }
+const places = [],
+  seen = new Map(),
+  excluded = { private: 0, invalid: 0, outside: 0, duplicates: 0 };
+const skipped = ["Baris Sheet1,Alasan"];
+function add(row, source, line) {
+  const name = String(row[0] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const [lat, lng] = row
+    .slice(1, 3)
+    .map((x) => Number(String(x).replace(",", ".")));
+  if (
+    !name ||
+    !Number.isFinite(lat + lng) ||
+    lat < -8 ||
+    lat > -6 ||
+    lng < 110 ||
+    lng > 112
+  ) {
+    excluded.invalid++;
+    if (line) skipped.push(line + ",Koordinat atau nama tidak valid");
+    return;
+  }
+  if (
+    /\b(?:rumah(?!\s+(?:sakit|makan|bersalin|kopi|produksi|belajar|baca|jahit|sehat|kreatif)\b)|rmh|ruma|rumh|rumahku|rumahnya|omahku|rmhku|kediaman|hunian|kontrakan|omah|kosan|residence|pribadi|private|home|house|dalem)\b|^(?:pak|mas|mbak|ibu|bpk|mbah|bp|bu|sdr)\b|(?:\d[\s.-]*){8}|@|https?:/i.test(
+      name,
+    )
+  ) {
+    excluded.private++;
+    if (line) skipped.push(line + ",Periksa privasi atau nama");
+    return;
+  }
+  const found = index.lookup(lat, lng);
+  if (!found.length) {
+    excluded.outside++;
+    if (line) skipped.push(line + ",Di luar cakupan Sub-SLS");
+    return;
+  }
+  const key = name.toLowerCase().replace(/[\s.,_-]+/g, "");
+  const near = seen.get(key) || [];
+  if (near.some(([y, x]) => Math.hypot(y - lat, x - lng) < 0.0002)) {
+    excluded.duplicates++;
+    if (line) skipped.push(line + ",Duplikat berdekatan");
+    return;
+  }
+  near.push([lat, lng]);
+  seen.set(key, near);
+  places.push([
+    name,
+    lat,
+    lng,
+    found.length === 1 ? found[0].properties.idsubsls : null,
+    source,
+  ]);
+}
+for (const [i, row] of data.entries())
+  add(
+    columns.map((i) => row[i]),
+    0,
+    i + 2,
+  );
+if (process.argv[3]) writeFileSync(process.argv[3], skipped.join("\n") + "\n");
+const independent = places.length;
+console.log("Penyaringan data mandiri", { ...excluded });
+if (!independent) throw Error("Tidak ada titik yang dapat dimuat");
+for (const row of dataFile("js/places-bps.js")) add(row, 1);
+console.log({
+  rows: data.length,
+  independent,
+  patokan: places.length - independent,
+  excluded,
+  regions: Object.keys(regions).length,
+});
+writeFileSync("js/search.json", JSON.stringify({ regions, places }));

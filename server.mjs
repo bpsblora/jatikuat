@@ -147,7 +147,7 @@ else {
       }
       const path = req.url.split("?")[0];
       const file = path === "/" ? "index.html" : path.slice(1);
-      const type = mime[extname(file)];
+      const type = file === "js/search.json" ? "application/json" : mime[extname(file)];
       if (
         req.method !== "GET" ||
         !type ||

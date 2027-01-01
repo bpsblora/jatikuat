@@ -1,172 +1,316 @@
 "use strict";
 (() => {
   const input = $("placeQuery"),
-    resultsBox = $("placeResults"),
-    statusBox = $("placeStatus");
+    box = $("placeResults"),
+    message = $("placeStatus");
   const norm = (s) =>
     s
       .toLowerCase()
       .normalize("NFKD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\b(rt|rw)\s*0*(\d+)/g, "$1 $2")
       .trim();
-  const list = [];
-  const osm = typeof places_osm === "undefined" ? [] : places_osm;
-  const bps = typeof places_bps === "undefined" ? [] : places_bps;
-  for (const [rows, source] of [
-    [osm, "© OpenStreetMap contributors"],
-    [bps, "Patokan Wilkerstat BPS · Periksa posisi titik"],
-  ]) {
-    for (const [name, lat, lng, type, alias = ""] of rows) {
-      const n = norm(name);
-      if (
-        list.some(
-          (r) => r.n === n && Math.hypot(r.lat - lat, r.lng - lng) < 0.00045,
-        )
-      )
-        continue;
-      const extra = /^(sd|smp|sma|smk|mi|mts|tk|paud)n?\b/.test(n)
-        ? "sekolah"
-        : n.includes("bps")
-          ? "badan pusat statistik"
-          : n.startsWith("rsud")
-            ? "rumah sakit"
-            : "";
-      list.push({
+  let db, fetching;
+  async function build() {
+    const response = await fetch("js/search.json", { cache: "no-cache" });
+    if (!response.ok) throw Error("Data belum tersedia");
+    const { regions, places } = await response.json();
+    const context = (id) =>
+      id
+        ? title(regions[id.slice(0, 10)]) +
+          " · Kec. " +
+          title(regions[id.slice(0, 7)])
+        : "Periksa batas pada peta";
+    const rows = [];
+    for (const [id, n] of Object.entries(regions)) {
+      const level = id.length === 7 ? 0 : id.length === 10 ? 1 : 2;
+      const name = level === 2 ? n : title(n);
+      const area =
+        level === 0
+          ? "Kecamatan"
+          : level === 1
+            ? "Desa/Kel. · Kec. " + title(regions[id.slice(0, 7)])
+            : context(id);
+      const main = norm(name);
+      rows.push({
         name,
-        n,
-        lat,
-        lng,
-        type,
-        source,
-        terms: n + " " + norm(type + " " + alias + " " + extra),
+        area,
+        id,
+        level,
+        main,
+        terms:
+          main +
+          " " +
+          norm(area) +
+          " " +
+          ["kec kecamatan", "desa kelurahan", "sls"][level] +
+          " " +
+          id,
       });
     }
+    // A split SLS must be selectable as one area as well as by its individual Sub-SLS codes.
+    const groups = new Map();
+    for (const r of rows) {
+      if (r.level !== 2) continue;
+      const id = r.id.slice(0, 14);
+      if (!groups.has(id)) groups.set(id, { ...r, id, count: 0 });
+      groups.get(id).count++;
+    }
+    for (const r of groups.values()) if (r.count > 1) rows.push(r);
+    for (const [name, lat, lng, id, source] of places) {
+      const area = context(id),
+        main = norm(name);
+      const alias = /^(sd|smp|sma|smk|mi|mts|tk|paud)n?\b/.test(main)
+        ? "sekolah"
+        : main.includes("bps")
+          ? "badan pusat statistik"
+          : main.startsWith("rsud")
+            ? "rumah sakit"
+            : "";
+      rows.push({
+        name,
+        area,
+        id,
+        level: 3,
+        main,
+        lat,
+        lng,
+        source: source
+          ? "Patokan Wilkerstat BPS · Periksa posisi titik"
+          : "Data tempat mandiri",
+        sls: regions[id],
+        alias,
+        terms: main + " " + norm(area) + " " + alias,
+      });
+    }
+    return rows;
   }
-  let ready = false,
-    loading = false,
-    failed = false;
-  async function prepare() {
-    if (ready || loading) return;
-    loading = true;
-    failed = false;
+  function coordinates(raw) {
+    const m = raw
+      .replace(/−/g, "-")
+      .match(
+        /^\(?\s*([+-]?\d{1,3}(?:\.\d+)?)\s*(?:[,;]|\s)\s*([+-]?\d{1,3}(?:\.\d+)?)\s*\)?$/,
+      );
+    if (!m) return;
+    let y = Number(m[1]),
+      x = Number(m[2]);
+    if (Math.abs(y) > 90 && Math.abs(y) <= 180 && Math.abs(x) <= 90)
+      [y, x] = [x, y];
+    return Math.abs(y) <= 90 && Math.abs(x) <= 180 ? [y, x] : null;
+  }
+  async function select(r) {
+    input.blur();
+    if (r.point) return pinpoint(r.point);
+    if (r.level === 3) return pinpoint([r.lat, r.lng], r);
+    clearMap();
+    const current = version;
+    notice("Menyiapkan batas wilayah…", 0);
     try {
-      const index = await boundaries();
-      for (const [i, row] of list.entries()) {
-        const found = index.lookup(row.lat, row.lng);
-        const p = found[0]?.properties;
-        row.area = p
-          ? title(p.nmdesa) + " · Kec. " + title(p.nmkec)
-          : "Di luar cakupan SLS";
-        row.sls = found.length > 1 ? "Di batas beberapa SLS" : p?.nmsls;
-        row.search = row.terms + " " + norm(row.area);
-        if (i % 100 === 99) await pause();
-      }
-      ready = true;
-    } catch {
-      failed = true;
-    } finally {
-      loading = false;
-      render();
+      const layers = await Promise.all(
+        keys.slice(0, r.level + 1).map((_, i) => load(i)),
+      );
+      if (current !== version || page !== "home") return;
+      const chain = layers.map((features, i) =>
+        features.find((f) =>
+          i === 2 && r.count
+            ? f.properties.idsls === r.id
+            : r.id.startsWith(f.properties[keys[i]]),
+        ),
+      );
+      if (chain.some((f) => !f)) throw Error("Kode tidak cocok dengan peta.");
+      selected.forEach((m) => m.clear());
+      chain.forEach((f, i) => selected[i].set(f.properties[keys[i]], f));
+      if (r.count)
+        for (const f of layers[2]) {
+          if (f.properties.idsls === r.id)
+            selected[2].set(f.properties.idsubsls, f);
+        }
+      update();
+      notice("");
+      collapse();
+      show([...selected[r.level].values()], r.level);
+      track(["district", "village", "sls"][r.level]);
+    } catch (e) {
+      if (version === current) notice(e.message);
     }
   }
-  function render(limit = 12) {
-    if (!list.length) {
-      statusBox.textContent = "Data tempat gagal dimuat. Muat ulang halaman.";
+  function result(r) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerHTML = icon(r.level === 3 ? "pin" : "map");
+    const div = document.createElement("div"),
+      heading = document.createElement("strong"),
+      detail = document.createElement("span");
+    heading.textContent = r.name;
+    detail.textContent = r.area;
+    div.append(heading, detail);
+    if (!r.point) {
+      const tag = document.createElement("span");
+      tag.textContent =
+        r.level < 3
+          ? (r.count ? "SLS " : r.level === 2 ? "Sub-SLS " : "Kode ") +
+            r.id +
+            (r.count ? " · " + r.count + " Sub-SLS" : "")
+          : (r.sls ? "SLS · " + r.sls : "Cek SLS") +
+            " · " +
+            (r.source.startsWith("Patokan") ? "Patokan" : "Tempat");
+      div.append(tag);
+    }
+    btn.append(div);
+    btn.onclick = () => {
+      box.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
+      btn.ariaPressed = "true";
+      select(r);
+    };
+    box.append(btn);
+  }
+  let seq = 0;
+  async function search(submit = false) {
+    const task = ++seq,
+      raw = input.value.trim(),
+      query = norm(raw);
+    box.replaceChildren();
+    message.textContent = "";
+    if (!raw) return;
+    const point = coordinates(raw);
+    if (point) {
+      const r = {
+        point,
+        level: 3,
+        name: "Koordinat · " + point.join(", "),
+        area: "Tampilkan titik dan identifikasi Sub-SLS",
+      };
+      result(r);
+      if (submit) select(r);
       return;
     }
-    resultsBox.replaceChildren();
-    const query = norm(input.value),
-      words = query.split(" ");
-    const note = failed
-      ? " Batas SLS gagal dimuat. Pilih tempat untuk mencoba lagi."
-      : ready
-        ? ""
-        : " Memuat informasi SLS…";
+    if (point === null || /^[+-]?[\d.\s]+[,;][\s\d.,;+-]*$/.test(raw)) {
+      message.textContent = "Periksa koordinat. Contoh -6.9697, 111.4189";
+      return;
+    }
     if (query.length < 2) {
-      statusBox.textContent =
-        "Ketik minimal 2 karakter atau pilih kategori." + note;
+      message.textContent = "Ketik minimal dua karakter.";
       return;
     }
-    const hits = list.filter(
-      (r) =>
-        words.every((w) => (r.search || r.terms).includes(w)) &&
-        words.some((w) => r.terms.includes(w)),
+    if (!db) {
+      message.textContent = "Memuat daftar wilayah dan tempat…";
+      try {
+        db = await (fetching ??= build());
+      } catch {
+        fetching = null;
+        if (task === seq)
+          message.textContent =
+            "Daftar gagal dimuat. Tekan Cari untuk mencoba lagi.";
+        return;
+      }
+      if (task !== seq) return;
+    }
+    const words = query.split(" "),
+      hits = [];
+    const isCode = /^3316\d*$/.test(query);
+    const prefix = query.match(
+      /^(kec(?:amatan)?|desa|kel(?:urahan)?|sls) (.+)$/,
     );
-    const rank = (r) =>
-      r.n === query
+    const preferred = prefix
+      ? prefix[1].startsWith("kec")
         ? 0
-        : r.n.startsWith(query)
-          ? 1
-          : r.n.includes(query)
-            ? 2
-            : words.every((w) => r.terms.includes(w))
-              ? 3
-              : 4;
+        : prefix[1] === "sls"
+          ? 2
+          : 1
+      : -1;
+    const rt = /\b(?:rt|rw) \d+/.test(query);
+    const exact = rt
+      ? new RegExp(
+          "\\b" + query.match(/(?:rt|rw) \d+/g).join("\\b.*\\b") + "\\b",
+        )
+      : null;
+    for (const row of db) {
+      if (isCode) {
+        if (row.level === 3 || !row.id.startsWith(query)) continue;
+      } else {
+        if (exact && (row.level !== 2 || !exact.test(row.main))) continue;
+        if (
+          !words.every((w) => row.terms.includes(w)) ||
+          (!words.some((w) => row.main.includes(w) || row.alias?.includes(w)) &&
+            !query.startsWith("kec") &&
+            !query.startsWith("desa") &&
+            preferred < 0)
+        )
+          continue;
+      }
+      const rank =
+        row.level === preferred && row.main.includes(prefix[2])
+          ? -1
+          : (row.level !== 3 && row.id === query) || row.main === query
+            ? 0
+            : row.main.startsWith(query)
+              ? 1
+              : row.main.includes(query)
+                ? 2
+                : words.every((w) => row.main.includes(w))
+                  ? 3
+                  : 4;
+      hits.push({ row, rank });
+    }
     hits.sort(
       (a, b) =>
-        rank(a) - rank(b) ||
-        a.name.localeCompare(b.name, "id", { numeric: true }),
+        a.rank - b.rank ||
+        a.row.level - b.row.level ||
+        (b.row.count || 0) - (a.row.count || 0) ||
+        (a.row.level === 2 && b.row.level === 2
+          ? a.row.id.localeCompare(b.row.id)
+          : 0),
     );
-    statusBox.textContent =
-      (!osm.length || !bps.length ? "Sebagian data gagal dimuat. " : "") +
-      (hits.length
-        ? (hits.length > limit ? limit + " dari " : "") +
-          fmt(hits.length) +
-          " hasil · Pilih untuk melihat peta."
-        : "Belum ditemukan. Coba nama lain atau gunakan tab Koordinat.") +
-      note;
-    for (const row of hits.slice(0, limit)) {
-      const btn = document.createElement("button"),
-        heading = document.createElement("strong"),
-        detail = document.createElement("span"),
-        sls = document.createElement("span");
-      btn.type = "button";
-      heading.textContent = row.name;
-      detail.textContent = [row.type, row.area].filter(Boolean).join(" · ");
-      sls.textContent = row.sls ? "SLS · " + row.sls : "";
-      btn.append(heading, detail, sls);
-      btn.onclick = () => {
-        input.blur();
-        for (const item of resultsBox.children)
-          item.removeAttribute("aria-pressed");
-        btn.ariaPressed = "true";
-        pinpoint([row.lat, row.lng], row);
-      };
-      resultsBox.append(btn);
+    if (!hits.length) {
+      message.textContent =
+        "Tidak ditemukan. Coba nama lain atau cek koordinat.";
+      return;
     }
-    if (hits.length > limit) {
-      const more = document.createElement("button");
-      more.type = "button";
-      more.textContent = "Tampilkan hasil berikutnya";
-      more.onclick = () => {
-        render(limit + 12);
-        resultsBox.children[limit]?.focus();
-      };
-      resultsBox.append(more);
+    if (submit) {
+      select(hits[0].row);
+      return;
     }
+    function more(start) {
+      for (const h of hits.slice(start, start + 12)) result(h.row);
+      if (start + 12 < hits.length) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Tampilkan hasil berikutnya";
+        btn.onclick = () => {
+          btn.remove();
+          more(start + 12);
+          box.children[start + 12].focus();
+        };
+        box.append(btn);
+      }
+    }
+    message.textContent =
+      fmt(hits.length) + " hasil · Pilih untuk melihat peta";
+    more(0);
   }
-  $("places").onclick = () => {
-    mode("places");
-    input.focus();
-    prepare();
-    render();
+  input.oninput = () => search();
+  $("placeForm").onreset = () => {
+    seq++;
+    message.textContent = "";
+    box.replaceChildren();
   };
-  input.oninput = () => render();
   $("placeForm").onsubmit = (e) => {
     e.preventDefault();
-    resultsBox.firstElementChild?.click();
-  };
-  $("placeExamples").onclick = (e) => {
-    if (e.target.tagName !== "BUTTON") return;
-    input.value = e.target.textContent;
-    input.blur();
-    render();
+    if (box.firstElementChild) box.firstElementChild.click();
+    else search(true);
   };
   $("placeForm").onkeydown = (e) => {
+    if (e.key === "Escape" && input.value) {
+      e.stopPropagation();
+      e.preventDefault();
+      $("placeForm").reset();
+      input.focus();
+      return;
+    }
     if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
     e.preventDefault();
-    const buttons = [input, ...resultsBox.children],
+    const buttons = [input, ...box.children],
       i = buttons.indexOf(e.target);
     buttons[i + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
   };

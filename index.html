@@ -18,16 +18,15 @@
     <script defer src="js/leaflet-routing-machine.js"></script>
     <script defer src="vendor/geo.js"></script>
     <script defer src="js/metrics.js"></script>
-    <link rel="stylesheet" href="css/tools.css?v=tempat1" />
+    <link rel="stylesheet" href="css/tools.css?v=cari1" />
     <script defer src="vendor/measure.js"></script>
-    <script defer src="js/atlas.js?v=tempat1"></script>
+    <script defer src="js/atlas.js?v=cari1"></script>
     <script defer src="js/theme-export.js?v=lokasi1"></script>
     <script defer src="js/villages-2025.js?v=desa1"></script>
     <script defer src="js/villages.js?v=lokasi1"></script>
-    <script defer src="js/tools.js?v=tempat1"></script>
-    <script defer src="js/places-osm.js?v=1"></script>
-    <script defer src="js/places-bps.js?v=1"></script>
-    <script defer src="js/places.js?v=1"></script>
+    <script defer src="js/spatial.js?v=1"></script>
+    <script defer src="js/tools.js?v=cari1"></script>
+    <script defer src="js/places.js?v=cari1"></script>
     <script defer src="js/rt.js?v=stats2"></script>
   </head>
   <body>
@@ -52,7 +51,14 @@
         <button data-page="rt" data-icon="pin">Ketua RT</button>
       </nav>
       <button id="help" aria-label="Panduan" data-icon="help">Panduan</button>
-      <button id="gps" data-icon="gps" class="primary" aria-pressed="false">
+      <button id="appearance" aria-label="Aktifkan tema gelap"></button>
+      <button
+        id="gps"
+        aria-label="Lokasi saya"
+        data-icon="gps"
+        class="primary"
+        aria-pressed="false"
+      >
         <span>Lokasi saya</span>
       </button>
     </header>
@@ -329,67 +335,33 @@
           </div>
         </div>
         <div id="home">
-          <div class="tabs">
-            <button data-icon="map" id="areas" aria-pressed="true">
-              Wilayah</button
-            ><button data-icon="pin" id="points" aria-pressed="false">
-              Koordinat
-            </button>
-            <button id="places" data-icon="search" aria-pressed="false">
-              Tempat
-            </button>
-          </div>
-          <form id="placeForm" hidden>
-            <label for="placeQuery">Nama tempat di Blora</label>
-            <input
-              type="search"
-              id="placeQuery"
-              autocomplete="off"
-              placeholder="Misalnya Alun-Alun Blora"
-              enterkeyhint="search"
-              maxlength="100"
-            />
-            <div id="placeExamples">
-              <button type="button">Pasar</button>
-              <button type="button">Sekolah</button>
-              <button type="button">Puskesmas</button>
+          <form id="placeForm" role="search">
+            <label for="placeQuery">Wilayah, tempat, atau koordinat</label>
+            <div class="queryBox">
+              <input
+                type="search"
+                id="placeQuery"
+                placeholder="Nama, kode, atau lat, lng"
+                autocomplete="off"
+                enterkeyhint="search"
+                maxlength="150"
+                aria-controls="placeResults"
+              />
+              <button
+                class="primary"
+                type="submit"
+                aria-label="Cari"
+                data-icon="search"
+              ></button>
             </div>
             <p class="micro" id="placeStatus" role="status"></p>
             <div id="placeResults"></div>
-            <p class="micro">
-              SLS mengikuti posisi titik. Patokan Wilkerstat bisa berada di tepi
-              tempat. Cakupan belum lengkap.
-            </p>
-            <p class="micro">
-              Wilkerstat BPS ·
-              <a
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noopener noreferrer"
-                >© OpenStreetMap contributors (ODbL)</a
-              >
-            </p>
           </form>
+          <div class="polygonTitle">Pilih batas wilayah</div>
           <form id="region">
             <div id="fields"></div>
             <button class="primary wide" id="apply" data-icon="search" disabled>
               Tampilkan di peta
-            </button>
-          </form>
-          <form id="coordinate" hidden>
-            <label for="coords">Lintang, bujur</label>
-            <input
-              id="coords"
-              placeholder="-6.9697, 111.4189"
-              aria-describedby="hint error"
-            />
-            <p id="hint">
-              Gunakan titik untuk desimal dan koma untuk memisahkan lintang dari
-              bujur.
-            </p>
-            <p id="error" role="alert"></p>
-            <button class="primary wide" id="find" data-icon="search">
-              Cari koordinat
             </button>
           </form>
           <div class="coverage">
@@ -538,11 +510,15 @@
         Lingkungan Setempat (SLS) bila perlu, lalu tekan Tampilkan di peta.
         Hasil mengikuti tingkat paling rinci yang dipilih.
       </p>
-      <b>Mencari tempat</b>
+      <b>Pencarian di Beranda</b>
       <p>
-        Di Beranda, buka Tempat. Ketik nama atau kategori dan tambahkan nama
-        desa atau kecamatan untuk mempersempit hasil. Pilih tempat untuk melihat
-        titik dan batas Sub-SLS. Jika tempat belum terdaftar, gunakan Koordinat.
+        Masukkan nama tempat, kecamatan, desa, RT dan RW atau kode wilayah.
+        Contohnya “RT 1 RW 2 Doplang”. Tambahkan nama desa untuk mempersempit
+        hasil. Titik patokan Wilkerstat bisa berada di tepi fasilitas.
+      </p>
+      <p>
+        Tempel koordinat seperti -6.9697, 111.4189 lalu tekan Enter atau ikon
+        pencarian untuk menampilkan titik dan Sub-SLS.
       </p>
       <b>Mencari titik</b>
       <p>
