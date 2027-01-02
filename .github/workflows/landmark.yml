@@ -2,12 +2,15 @@ name: Sinkronisasi landmark
 on:
   schedule:
     - cron: "8,23,38,53 * * * *"
+    - cron: "37 4 * * 1"
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - ".github/workflows/landmark.yml"
       - "scripts/import-places.mjs"
+      - "scripts/landmark-privacy.mjs"
+      - "scripts/landmark-privacy.test.mjs"
       - "js/spatial.js"
       - "js/places-bps.js"
       - "js/peta/FINAL_*"
@@ -21,6 +24,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  maintain:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '37 4 * * 1'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Perbarui aktivasi jadwal tanpa commit kosong
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/landmark.yml/enable"
+
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -31,6 +45,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - run: node scripts/landmark-privacy.test.mjs
       - name: Baca data publik dan periksa cakupan
         run: node scripts/import-places.mjs --sync
       - name: Simpan perubahan dan verifikasi indeks di GitHub Pages

@@ -2,6 +2,7 @@
 // The input must contain independently collected, publishable places only.
 import { readFileSync, writeFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { publishable } from "./landmark-privacy.mjs";
 import Papa from "../vendor/papaparse.min.js";
 const read = (path) => readFileSync(path, "utf8");
 const dataFile = (path) =>
@@ -23,7 +24,7 @@ if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
   const r = await fetch(
     "https://docs.google.com/spreadsheets/d/" +
       id +
-      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&tq=select%20A%2CB%2CC",
+      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&tq=select%20A%2CB%2CC%2CD",
     { signal: AbortSignal.timeout(60000) },
   );
   if (sync && [401, 403].includes(r.status)) {
@@ -45,6 +46,7 @@ const columns = ["namaasli", "latitude", "longitude"].map((k) =>
 );
 if (columns.includes(-1))
   throw Error("Kolom namaAsli, latitude dan longitude wajib ada.");
+columns.push(headers.indexOf("kategori"));
 const ctx = {};
 for (const path of ["vendor/geo.js", "js/spatial.js"])
   runInNewContext(read(path), ctx);
@@ -64,7 +66,7 @@ for (const [level, key] of ["kec", "desa", "subsls"].entries()) {
 const places = [],
   seen = new Map(),
   excluded = { private: 0, invalid: 0, outside: 0, duplicates: 0 };
-const skipped = ["Baris Sheet1,Alasan"];
+const skipped = ["Baris Landmark,Alasan"];
 function add(row, source, line) {
   const name = String(row[0] ?? "")
     .replace(/\s+/g, " ")
@@ -84,11 +86,7 @@ function add(row, source, line) {
     if (line) skipped.push(line + ",Koordinat atau nama tidak valid");
     return;
   }
-  if (
-    /\b(?:rumah(?!\s+(?:sakit|makan|bersalin|kopi|produksi|belajar|baca|jahit|sehat|kreatif)\b)|rmh|ruma|rumh|rumahku|rumahnya|omahku|rmhku|kediaman|hunian|kontrakan|omah|kosan|residence|pribadi|private|home|house|dalem)\b|^(?:pak|mas|mbak|ibu|bpk|mbah|bp|bu|sdr)\b|(?:\d[\s.-]*){8}|@|https?:/i.test(
-      name,
-    )
-  ) {
+  if (!publishable(name, row[3])) {
     excluded.private++;
     if (line) skipped.push(line + ",Periksa privasi atau nama");
     return;
