@@ -58,7 +58,7 @@
       groups.get(id).count++;
     }
     for (const r of groups.values()) if (r.count > 1) rows.push(r);
-    for (const [name, lat, lng, id, source] of places) {
+    for (const [name, lat, lng, id, source, details] of places) {
       const area = context(id),
         main = norm(name);
       const alias = /^(sd|smp|sma|smk|mi|mts|tk|paud)n?\b/.test(main)
@@ -76,6 +76,7 @@
         main,
         lat,
         lng,
+        details,
         source: source
           ? "Patokan Wilkerstat BPS · Periksa posisi titik"
           : "Data tempat mandiri",

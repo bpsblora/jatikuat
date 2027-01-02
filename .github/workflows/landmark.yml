@@ -33,7 +33,12 @@ jobs:
       - name: Perbarui aktivasi jadwal tanpa commit kosong
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/landmark.yml/enable"
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/landmark.yml"
+          gh api --method PUT "$endpoint/enable"
+          test "$(gh api "$endpoint" --jq .state)" = active
+          echo "Jadwal sinkronisasi aktif." >> "$GITHUB_STEP_SUMMARY"
 
   sync:
     runs-on: ubuntu-latest
@@ -48,6 +53,9 @@ jobs:
       - run: node scripts/landmark-privacy.test.mjs
       - name: Baca data publik dan periksa cakupan
         run: node scripts/import-places.mjs --sync
+      - name: Ringkasan verifikasi
+        run: |
+          node -e 'const {counts,verifiedMonth}=require("./js/search.json"); console.log("Pemeriksaan " + verifiedMonth + " WIB · " + counts.independent + " landmark mandiri · " + counts.wilkerstat + " patokan BPS")' >> "$GITHUB_STEP_SUMMARY"
       - name: Simpan perubahan dan verifikasi indeks di GitHub Pages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -922,6 +922,40 @@ body.drawing #panel.open {
 .placeSource {
   margin: 2px 0 7px;
 }
+.landmarkPopup .leaflet-popup-content {
+  max-height: min(54dvh, 450px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  padding-right: 5px;
+  font-size: 13px;
+}
+.landmarkHeader a {
+  display: inline-block;
+  color: var(--green);
+  font-weight: 700;
+  padding: 6px 10px 6px 0;
+}
+.landmarkHeader details {
+  margin: 5px 0;
+  font-size: 12px;
+}
+.landmarkHeader summary {
+  all: revert;
+  cursor: pointer;
+  font-weight: 700;
+}
+.landmarkHeader summary::before {
+  content: "▸ ";
+}
+.landmarkHeader details[open] summary::before {
+  content: "▾ ";
+}
+.landmarkHeader .placeSource:last-child {
+  margin: 8px 0 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 @media (max-width: 760px) {
   #placeQuery {
     font-size: 16px;

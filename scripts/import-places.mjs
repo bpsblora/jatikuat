@@ -24,7 +24,7 @@ if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
   const r = await fetch(
     "https://docs.google.com/spreadsheets/d/" +
       id +
-      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&tq=select%20A%2CB%2CC%2CD",
+      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&range=A1:L",
     { signal: AbortSignal.timeout(60000) },
   );
   if (sync && [401, 403].includes(r.status)) {
@@ -46,7 +46,10 @@ const columns = ["namaasli", "latitude", "longitude"].map((k) =>
 );
 if (columns.includes(-1))
   throw Error("Kolom namaAsli, latitude dan longitude wajib ada.");
-columns.push(headers.indexOf("kategori"));
+const fields = ["kategori", "tipe", "alamat", "telepon", "website",
+  "idslsexcel", "slsexcel", "desaexcel", "kecamatanexcel"];
+columns.push(...fields.map(k => headers.indexOf(k)));
+if (sync && columns.includes(-1)) throw Error("Periksa judul kolom A–L Landmark.");
 const ctx = {};
 for (const path of ["vendor/geo.js", "js/spatial.js"])
   runInNewContext(read(path), ctx);
@@ -86,6 +89,9 @@ function add(row, source, line) {
     if (line) skipped.push(line + ",Koordinat atau nama tidak valid");
     return;
   }
+  const clean = value => String(value ?? "").replace(/\s+/g, " ").trim();
+  const category = clean(row[3]) || clean(row[4]);
+  // D adalah kategori kurasi untuk penyaringan. E adalah tipe asli Excel.
   if (!publishable(name, row[3])) {
     excluded.private++;
     if (line) skipped.push(line + ",Periksa privasi atau nama");
@@ -112,6 +118,7 @@ function add(row, source, line) {
     lng,
     found.length === 1 ? found[0].properties.idsubsls : null,
     source,
+    ...(source ? [] : [[category, ...row.slice(5).map(clean)]]),
   ]);
 }
 for (const [i, row] of data.entries())
@@ -142,4 +149,6 @@ if (sync) {
     );
 }
 const counts = { independent, wilkerstat: places.length - independent };
-writeFileSync("js/search.json", JSON.stringify({ regions, places, counts }));
+// Snapshot bulanan hanya setelah impor dan pemeriksaan cakupan berhasil.
+const verifiedMonth = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
+writeFileSync("js/search.json", JSON.stringify({ regions, places, counts, verifiedMonth }));

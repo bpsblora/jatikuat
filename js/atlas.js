@@ -640,6 +640,44 @@ $("region").onsubmit = (e) => {
   show([...selected[i].values()], i);
   track(["district", "village", "sls"][i]);
 };
+function landmarkHeader(place, p) {
+  const [type, address, phone, site, id, sls, village, district] = place.details || [];
+  const header = document.createElement("div");
+  header.className = "landmarkHeader";
+  function add(tag, text, className = "") {
+    const item = document.createElement(tag);
+    item.textContent = text;
+    item.className = className;
+    header.append(item);
+    return item;
+  }
+  add("b", place.name);
+  add("span", [type, place.source].filter(Boolean).join(" · "), "placeSource");
+  if (address) add("div", address);
+  if (phone) {
+    const number = phone.replace(/[() .-]/g, "");
+    if (/^\+?\d{5,16}$/.test(number)) add("a", "Tel. " + phone).href = "tel:" + number;
+    else add("div", "Tel. " + phone);
+  }
+  if (site && /^https?:\/\//i.test(site) && URL.canParse(site)) {
+    const url = new URL(site);
+    if (!url.username && !url.password) {
+      const link = add("a", url.hostname + " ↗");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+  }
+  if (id) {
+    const original = add("details", "");
+    const label = document.createElement("summary");
+    label.textContent = id === p?.idsls ? "Wilayah Excel" : "SLS Excel berbeda";
+    original.append(label, [sls, village, district, id].filter(Boolean).join(" · "));
+    original.open = id !== p?.idsls;
+  }
+  add("span", "SLS menurut koordinat · Blora, Jawa Tengah", "placeSource");
+  return header;
+}
 async function pinpoint(point, place = null) {
   clearMap();
   const current = version;
@@ -648,7 +686,9 @@ async function pinpoint(point, place = null) {
   map.setView(point, 16, { animate: false });
   const marker = L.marker(point).addTo(results);
   const detail = point.map((n) => n.toFixed(6)).join(", ");
-  marker.bindPopup(detail, popup).openPopup();
+  marker.bindPopup(detail, place ? {
+    ...popup, maxWidth: Math.min(310, map.getSize().x - 72), className: "landmarkPopup"
+  } : popup).openPopup();
   if (!place) track("coordinate");
   notice("Mencari batas Sub-SLS…", 0);
   try {
@@ -660,12 +700,7 @@ async function pinpoint(point, place = null) {
     if (f) show(matches, 2);
     const content = info(f?.properties, point, detail, Boolean(place));
     if (place) {
-      const heading = document.createElement("b");
-      heading.textContent = place.name;
-      const source = document.createElement("span");
-      source.className = "placeSource";
-      source.textContent = place.source;
-      content.prepend(heading, source);
+      content.prepend(landmarkHeader(place, f?.properties));
     }
     if (matches.length > 1) {
       const warning = document.createElement("div");

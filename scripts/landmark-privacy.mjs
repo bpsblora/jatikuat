@@ -1,4 +1,4 @@
-// Hanya nama dan koordinat yang sudah diizinkan pemilik data.
+// Saring nama dan kategori kurasi sebelum menampilkan detail publik.
 const contact = /(?:\d[\s().+-]*){8}|@|https?:|www\.|wa\.me/i;
 const residential =
   /perumahan|apartemen|tempat tinggal|kondominium|rumah kayu|rumah wisata|hunian|kediaman|asrama|kosan|kontrakan|residen/i;
