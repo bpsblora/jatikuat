@@ -93,11 +93,11 @@ Gunakan satu kotak untuk nama tempat, nama wilayah, kode BPS, RT/RW atau koordin
 
 ### Memperbarui tempat
 
-Sumber awal data mandiri adalah ZIP SATRIA yang disaring untuk publikasi. Perubahan berikutnya dibaca dari tab **Landmark** pada spreadsheet **Jatikuat – Landmark Blora**. Pertahankan judul kolom A–L di baris 1. Isi `namaAsli`, `latitude` (lintang), dan `longitude` (bujur), misalnya -6.9697 dan 111.4189. Isikan hanya tempat umum yang boleh dipublikasikan. Gunakan titik sebagai pemisah desimal.
+Sumber awal data mandiri adalah ZIP SATRIA yang disaring untuk publikasi. Perubahan berikutnya dibaca dari tab **Landmark** pada spreadsheet **Jatikuat – Landmark Blora**. Pertahankan judul kolom A–H di baris 1. Isi `namaAsli`, `latitude` (lintang), dan `longitude` (bujur), misalnya -6.9697 dan 111.4189. Isikan hanya tempat umum yang boleh dipublikasikan. Gunakan titik sebagai pemisah desimal.
 
 Kolom D (`kategori`) boleh kosong untuk nama yang jelas. Untuk merek seperti “Nonna Coffee House”, isi kategori usaha yang sesuai seperti “Kedai Kopi”. Nama yang menyerupai hunian perlu kecocokan kategori dan jenis usaha. Kategori hunian dan nama yang mencantumkan kontak disaring dari indeks. Filter tidak menyembunyikan isi Sheet. Tinjau data sebelum memasukkannya dan selalu urutkan seluruh kolom A–L bersama.
 
-Kolom E–L berisi tipe, alamat, telepon, website, idSlsExcel, slsExcel, desaExcel, dan kecamatanExcel. Isinya opsional. Gunakan format teks untuk nomor telepon dan kode, serta URL lengkap http atau https untuk situs. Kategori kurasi di D diprioritaskan untuk tampilan bila terisi. Tipe Excel hanya untuk tampilan. Informasi wilayah Excel dapat dibuka di popup dan langsung terlihat jika kode SLS berbeda dari hasil pengecekan koordinat. Periksa kedua sumber sebelum mengoreksi data.
+Kolom E–L berisi tipe, alamat, telepon, website, idSlsExcel, slsExcel, desaExcel, dan kecamatanExcel. Isinya opsional. Gunakan format teks untuk nomor telepon dan kode, serta URL lengkap http atau https untuk situs. Kategori kurasi di D diprioritaskan untuk tampilan bila terisi. Tipe Excel hanya untuk tampilan. Kolom I–L hanya untuk arsip. Indeks pencarian dan popup menggunakan wilayah hasil identifikasi koordinat pada peta SLS terbaru.
 
 [Sinkronisasi landmark](https://github.com/bpsblora/jatikuat/actions/workflows/landmark.yml) dijadwalkan tiap 15 menit. Waktu eksekusi dan penerbitan dapat tertunda. GitHub harus dapat membaca Sheet tanpa login. Berikan akses pembaca saja melalui tautan dan batasi hak edit pada pengelola. Semua tab di file yang dibagikan dapat dibaca publik. Jangan menambahkan data privat. File sumber lama tidak digunakan.
 

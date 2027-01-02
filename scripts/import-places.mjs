@@ -24,7 +24,7 @@ if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
   const r = await fetch(
     "https://docs.google.com/spreadsheets/d/" +
       id +
-      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&range=A1:L",
+      "/gviz/tq?tqx=out:csv&sheet=Landmark&headers=1&range=A1:H",
     { signal: AbortSignal.timeout(60000) },
   );
   if (sync && [401, 403].includes(r.status)) {
@@ -46,10 +46,9 @@ const columns = ["namaasli", "latitude", "longitude"].map((k) =>
 );
 if (columns.includes(-1))
   throw Error("Kolom namaAsli, latitude dan longitude wajib ada.");
-const fields = ["kategori", "tipe", "alamat", "telepon", "website",
-  "idslsexcel", "slsexcel", "desaexcel", "kecamatanexcel"];
+const fields = ["kategori", "tipe", "alamat", "telepon", "website"];
 columns.push(...fields.map(k => headers.indexOf(k)));
-if (sync && columns.includes(-1)) throw Error("Periksa judul kolom A–L Landmark.");
+if (sync && columns.includes(-1)) throw Error("Periksa judul kolom A–H Landmark.");
 const ctx = {};
 for (const path of ["vendor/geo.js", "js/spatial.js"])
   runInNewContext(read(path), ctx);

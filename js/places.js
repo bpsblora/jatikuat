@@ -77,9 +77,7 @@
         lat,
         lng,
         details,
-        source: source
-          ? "Patokan Wilkerstat BPS · Periksa posisi titik"
-          : "Data tempat mandiri",
+        isReference: Boolean(source),
         sls: regions[id],
         alias,
         terms: main + " " + norm(area) + " " + alias,
@@ -155,7 +153,7 @@
             (r.count ? " · " + r.count + " Sub-SLS" : "")
           : (r.sls ? "SLS · " + r.sls : "Cek SLS") +
             " · " +
-            (r.source.startsWith("Patokan") ? "Patokan" : "Tempat");
+            (r.isReference ? "Patokan" : "Tempat");
       div.append(tag);
     }
     btn.append(div);

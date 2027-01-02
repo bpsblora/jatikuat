@@ -640,8 +640,8 @@ $("region").onsubmit = (e) => {
   show([...selected[i].values()], i);
   track(["district", "village", "sls"][i]);
 };
-function landmarkHeader(place, p) {
-  const [type, address, phone, site, id, sls, village, district] = place.details || [];
+function landmarkHeader(place) {
+  const [type, address, phone, site] = place.details || [];
   const header = document.createElement("div");
   header.className = "landmarkHeader";
   function add(tag, text, className = "") {
@@ -652,7 +652,7 @@ function landmarkHeader(place, p) {
     return item;
   }
   add("b", place.name);
-  add("span", [type, place.source].filter(Boolean).join(" · "), "placeSource");
+  if (type) add("span", type, "placeType");
   if (address) add("div", address);
   if (phone) {
     const number = phone.replace(/[() .-]/g, "");
@@ -668,14 +668,6 @@ function landmarkHeader(place, p) {
       link.rel = "noopener noreferrer";
     }
   }
-  if (id) {
-    const original = add("details", "");
-    const label = document.createElement("summary");
-    label.textContent = id === p?.idsls ? "Wilayah Excel" : "SLS Excel berbeda";
-    original.append(label, [sls, village, district, id].filter(Boolean).join(" · "));
-    original.open = id !== p?.idsls;
-  }
-  add("span", "SLS menurut koordinat · Blora, Jawa Tengah", "placeSource");
   return header;
 }
 async function pinpoint(point, place = null) {
@@ -700,7 +692,7 @@ async function pinpoint(point, place = null) {
     if (f) show(matches, 2);
     const content = info(f?.properties, point, detail, Boolean(place));
     if (place) {
-      content.prepend(landmarkHeader(place, f?.properties));
+      content.prepend(landmarkHeader(place));
     }
     if (matches.length > 1) {
       const warning = document.createElement("div");

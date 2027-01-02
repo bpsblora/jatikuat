@@ -905,7 +905,7 @@ body.drawing #panel.open {
   font-size: 14px;
 }
 #placeResults span,
-.placeSource {
+.placeType {
   display: block;
   color: var(--muted);
   font-size: 12px;
@@ -919,7 +919,7 @@ body.drawing #panel.open {
 #placeResults button[aria-pressed="true"] {
   background: #e4f6f0;
 }
-.placeSource {
+.placeType {
   margin: 2px 0 7px;
 }
 .landmarkPopup .leaflet-popup-content {
@@ -936,25 +936,10 @@ body.drawing #panel.open {
   font-weight: 700;
   padding: 6px 10px 6px 0;
 }
-.landmarkHeader details {
-  margin: 5px 0;
-  font-size: 12px;
-}
-.landmarkHeader summary {
-  all: revert;
-  cursor: pointer;
-  font-weight: 700;
-}
-.landmarkHeader summary::before {
-  content: "▸ ";
-}
-.landmarkHeader details[open] summary::before {
-  content: "▾ ";
-}
-.landmarkHeader .placeSource:last-child {
-  margin: 8px 0 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+.landmarkHeader {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
 }
 @media (max-width: 760px) {
   #placeQuery {
