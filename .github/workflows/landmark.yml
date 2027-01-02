@@ -25,19 +25,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Baca data publik dan periksa cakupan
         run: node scripts/import-places.mjs --sync
-      - name: Simpan hanya jika ada perubahan
+      - name: Simpan perubahan dan verifikasi indeks di GitHub Pages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          check_pages() {
+            curl -fsSL --max-time 20 "https://bpsblora.github.io/jatikuat/js/search.json?rev=$(git rev-parse HEAD)&check=$1" -o "$RUNNER_TEMP/published.json" &&
+              cmp -s js/search.json "$RUNNER_TEMP/published.json"
+          }
           if ! git diff --quiet -- js/search.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,11 +50,16 @@ jobs:
             git push origin HEAD:main
           else
             echo "Tidak ada pembaruan indeks."
-            if [[ "$(git log -1 --format=%s)" != "Perbarui indeks landmark dari Google Sheets" ]]; then
-              exit 0
-            fi
-            last=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + ":" + .status' || true)
-            if [[ "$last" == "$(git rev-parse HEAD):built" ]]; then exit 0; fi
+            if check_pages "$GITHUB_RUN_ID"; then exit 0; fi
           fi
           # Push oleh GITHUB_TOKEN tidak otomatis menerbitkan GitHub Pages.
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for i in {1..18}; do
+            sleep 10
+            if check_pages "$GITHUB_RUN_ID-$i"; then
+              echo "Indeks GitHub Pages cocok dengan hasil impor."
+              exit 0
+            fi
+          done
+          echo "::error::Indeks GitHub Pages belum sesuai dengan hasil sinkronisasi."
+          exit 1

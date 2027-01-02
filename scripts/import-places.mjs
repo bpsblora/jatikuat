@@ -27,10 +27,7 @@ if (input.startsWith("https://docs.google.com/spreadsheets/d/")) {
     { signal: AbortSignal.timeout(60000) },
   );
   if (sync && [401, 403].includes(r.status)) {
-    console.warn(
-      "::warning::Sheet Landmark belum bisa dibaca tanpa login. Indeks lama dipertahankan.",
-    );
-    process.exit(0);
+    throw Error("Sheet Landmark tidak bisa dibaca tanpa login. Indeks lama dipertahankan.");
   }
   if (!r.ok) throw Error("Sheet tidak dapat dibaca");
   if (!r.headers.get("content-type")?.includes("csv"))
@@ -146,4 +143,5 @@ if (sync) {
       "Jumlah tempat turun lebih dari 10%. Periksa isi Sheet sebelum menerbitkan.",
     );
 }
-writeFileSync("js/search.json", JSON.stringify({ regions, places }));
+const counts = { independent, wilkerstat: places.length - independent };
+writeFileSync("js/search.json", JSON.stringify({ regions, places, counts }));
